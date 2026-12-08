@@ -9,40 +9,40 @@ export function createToolOpeners(ctx) {
   const get = name => ctx.get ? ctx.get(name) : ctx[name];
   const foreground = sid => {
     const sidebar = get('sidebarRight');
-    if (!sidebar?.mounted || sidebar.mounted.getSnapshot() !== sid) throw new Error('请先打开此任务会话，再打开工具产物');
+    if (!sidebar?.mounted || sidebar.mounted.getSnapshot() !== sid) throw new Error('Open this task session before opening tool artifacts');
     return sidebar;
   };
   return {
     async openDocument(sid, file, { container } = {}) {
       const sidebar = foreground(sid), address = sessionFileAddress(sid, file.path), tabs = get('sidebarRightTabs');
       let claim;
-      try { claim = tabs?.claim(address); } catch { throw new Error('文档预览插件尚未就绪，请启用后重试'); }
-      if (!claim) throw new Error('文档预览插件尚未就绪，请启用后重试');
+      try { claim = tabs?.claim(address); } catch { throw new Error('The document preview plugin is not ready; enable it and try again'); }
+      if (!claim) throw new Error('The document preview plugin is not ready; enable it and try again');
       if (container) {
-        if (!sidebar.float || !sidebar.active || !sidebar.closeIn) throw new Error('当前宿主不支持工具区文档预览，请更新宿主');
+        if (!sidebar.float || !sidebar.active || !sidebar.closeIn) throw new Error('This host does not support document previews in the tool area; update the host');
         const previous = sidebar.active(), expanded = sidebar.isExpanded();
         const restorePanel = () => { if (previous) sidebar.focus(previous.id); if (!expanded && sidebar.isExpanded()) sidebar.toggleExpanded(); };
         // A dedicated occurrence avoids stealing any document already opened by the user.
         sidebar.openResource(address, { revealIfOpened: false });
         const tab = sidebar.active();
-        if (!tab || tab.id === previous?.id || tab.contentId !== address) throw new Error('宿主未建立文档预览，请重试');
+        if (!tab || tab.id === previous?.id || tab.contentId !== address) throw new Error('The host did not create the document preview; please try again');
         try {
           sidebar.float(tab.id);
           restorePanel();
-          return { message: '已在工具视图中打开', dispose: embedPreview({ sidebar, sessionId: sid, tabId: tab.id, container }) };
+          return { message: 'Opened in the tool view', dispose: embedPreview({ sidebar, sessionId: sid, tabId: tab.id, container }) };
         } catch (error) { sidebar.closeIn(sid, tab.id); restorePanel(); throw error; }
       }
       // Explicit external navigation remains available to integrations.
       await sidebar.openResource(address, { destination: 'float' });
-      return '已交给文档插件打开';
+      return 'Handed to the document plugin to open';
     },
     async openBrowser(sid, url, { automatic = false } = {}) {
       const sidebar = foreground(sid);
-      if (!get('sidebarRightTabs')?.get('browser')) throw new Error('浏览器插件尚未就绪，请启用后重试');
-      if (automatic && browserUrls.get(sid) === url) return '此地址已交给浏览器插件打开';
+      if (!get('sidebarRightTabs')?.get('browser')) throw new Error('The browser plugin is not ready; enable it and try again');
+      if (automatic && browserUrls.get(sid) === url) return 'This address was handed to the browser plugin to open';
       sidebar.openTab('browser', { params: { url } });
       browserUrls.set(sid, url);
-      return '已交给浏览器插件打开';
+      return 'Handed to the browser plugin to open';
     },
   };
 }

@@ -1,87 +1,88 @@
-# 更新记录
+# Changelog
 
-## 0.1.4 — 子任务执行记录可读性修复（2026-11-18）
+## 0.1.4 — Sub-task execution record readability fixes (2026-11-18)
 
-- 子任务记录默认展开显示正文，区分任务要求、执行状态、阶段进展、模型调用、模型输出、工具调用、工具结果和最终结果，支持 Markdown、表格与代码片段。
-- 兼容旧版已保存的 Taskflow 记录，无需重跑任务或改写历史；其他插件的上下文继续使用宿主原生展示。
-- 行内执行记录自动保存实际模型调用、公开输出、工具参数和返回结果；存在原始元数据时展示模型、工具、耗时与失败状态，不记录模型私有推理。
-- 强化阶段汇报要求：说明步骤目标、实际操作、关键发现或验证结果及下一步；最终结果仍只通知直接父任务。
-- 详细回归发现并修复真实请求头不带步骤编号的问题：从宿主步骤事件读取编号，缺失时使用无编号提示，避免出现“第 undefined 步”。新增实际打包客户端启停、延迟挂载、真实事件落盘冷恢复及旧版本迟到结果隔离测试。
+- Sub-task records expand by default and show the body text, distinguishing task requirements, execution status, phase progress, model calls, model output, tool calls, tool results, and final results, with Markdown, tables, and code snippets supported.
+- Compatible with Taskflow records saved by older versions: no need to rerun tasks or rewrite history; other plugins' context keeps using the host's native display.
+- Inline execution records automatically save the actual model calls, public output, tool arguments, and returned results; when raw metadata exists they show the model, tool, duration, and failure status without recording the model's private reasoning.
+- Strengthened phase-reporting requirements: state the step goal, actual operations, key findings or verification results, and next step; the final result is still reported only to the direct parent task.
+- Detailed regression testing found and fixed the problem that real request headers carried no step number: the number is now read from the host's step events, falling back to an unnumbered hint, so "step undefined" no longer appears. Added tests for start/stop of the actually bundled client, delayed mounting, cold recovery from persisted real events, and isolation of late results from older versions.
 
-## 0.1.3 — 自动规划、递归会话与桌面交互修复（2026-11-17）
+## 0.1.3 — Automatic planning, recursive sessions, and desktop interaction fixes (2026-11-17)
 
-- 修复真实宿主右栏pointer-events:none导致自定义左边缘无法命中；拖动条显式恢复事件并提升到停靠内容之上。主任务繁忙时不再隐藏推荐区域，改为显示旋转等待提示，仍等待主任务结束后生成推荐。
-- 清单左边缘支持指针拖动及键盘调宽，记住用户宽度，窄窗口临时收窄；切换、隐藏和卸载清理拖动。推荐回复首次加载与生成阶段显示左对齐的小型旋转图标及“正在推荐中...”，完成或失败后结束加载。
-- 普通停靠清单收窄到300px；移除工具上下文/页脚、文件路径、重复打开和成功提示，预览自适应填满工具区，保留异常重试及多文档滚动。
-- 文档插件预览集成到工具面板，跟随调宽、悬浮和滚动；多个文件无需选择，切换及卸载仅释放自己的预览，不抢占用户已打开的文档。
-- 新增 taskflow_progress，将阶段进展和关键结果保存到当前事项子会话；最终结果持久化后再通知直接父任务，迟到工具结果按原调用归属保存。
-- 右上角“图标 + 任务”入口支持展开/收起；其他页面展开时切到清单，文档浮层获得焦点仍能收起已显示的清单。
-- 左侧列表同步原型的气泡/展开图标、36px 行高、圆角、状态圆点与层级连线，保留执行旋转标识及原生会话操作。
-- 输入框上方新增模型生成的 3–5 条快捷回复，按当前对话和任务状态更新；上下文缓存、失败重试、切会话隔离，点击追加草稿并保留引用，不自动发送。
-- 行内事项在实际开始后建立真实记录会话，规划与增补不提前创建；旧版未执行记录保留并隐藏。按待办父子层级嵌套，父任务重试保留已完成子项的原始记录及结果。
-- 每层中高复杂度事项执行前要求模型判断是否拆解；已有主计划不跳过子项判断。判断按要求版本持久化，需要拆解必须实际增补下级；子事项同样判断，可再次拆解孙事项。
-- 修复推荐的700 tokens预算导致推理模型max-tokens失败，调整为4096 tokens与60秒，恢复冷会话嵌套请求头路由，分别提示连接、认证/额度、输出格式和超时原因。
-- Markdown、Excel/Word/PPT/PDF 统一交给宿主文档插件自动打开，多个文件无需选择；移除 Taskflow 内置 Markdown 读取路径，修复 `remote.workspaceFiles` 未声明注入异常，打开器使用正确的服务注入作用域。缺失插件可重试，轮询不重复打开；浏览器地址交给宿主浏览器插件。
-- 修正工具参数读取为 SDK 的 arguments，按最终工具结果识别真实产物，防止迟到结果覆盖新视图或重新打开已收起面板。
-- 执行中的事项在清单和子会话名称前显示旋转进度图标，完成后停止；其他状态保持真实含义。
+- Fixed the real host's right panel `pointer-events:none` making the custom left edge unhittable; the drag handle explicitly restores events and is raised above the docked content. The suggestions area is no longer hidden while the main task is busy; it now shows a spinner wait hint and still waits for the main task to finish before generating suggestions.
+- The checklist's left edge supports pointer dragging and keyboard resizing, remembers the user's width, narrows temporarily in small windows, and cleans up dragging on switch, hide, and unmount. Quick replies show a left-aligned small spinner and "Suggesting..." during first load and generation, ending when they complete or fail.
+- Normal docked checklists narrow to 300px; tool context/footer, file paths, duplicate opening, and success hints were removed, previews fill the tool area adaptively, and exception retry and multi-document scrolling are kept.
+- Document plugin previews are integrated into the tool panel, following resizing, floating, and scrolling; multiple files need no selection, and switching or unmounting releases only its own preview without taking over documents the user already opened.
+- Added `taskflow_progress`, which saves phase progress and key results to the current item's child session; the final result is persisted before the direct parent task is notified, and late tool results are saved under their original call.
+- The top-right "icon + Tasks" entry supports expand/collapse; expanding another page switches to the checklist, and the checklist can still be collapsed when the document overlay has focus.
+- The left-hand list matches the prototype's bubble/expand icons, 36px row height, rounded corners, status dots, and hierarchy connectors, keeping the execution spinner and native session operations.
+- Added 3–5 model-generated quick replies above the input, updated by the current conversation and task state; with context caching, failure retry, session-switch isolation, appending to the draft on click while preserving the selection, and no auto-send.
+- Inline items create real record sessions after actually starting, and planning and additions never create them early; unexecuted records from older versions are kept but hidden. They nest by to-do parent-child hierarchy, and parent retries keep the original records and results of completed children.
+- Before executing, the model must decide whether to decompose each medium- or high-complexity item at every layer; an existing main plan does not skip child judgments. Judgments persist per requirement version, decomposition must actually add children, and child items are judged the same way and can split grandchildren again.
+- Fixed the 700-token suggestion budget causing `max-tokens` failures on reasoning models by adjusting to 4096 tokens and 60 seconds, restored nested request-header routing for cold sessions, and surfaced connection, auth/quota, output-format, and timeout causes separately.
+- Markdown, Excel/Word/PPT/PDF are all opened automatically by the host document plugin, with no selection needed for multiple files; removed Taskflow's built-in Markdown reading path, fixed the injection exception for the undeclared `remote.workspaceFiles`, and made openers use the correct service injection scope. Missing plugins can be retried, polling never opens twice, and browser addresses are handed to the host browser plugin.
+- Corrected tool argument reading to the SDK's `arguments`, identified real artifacts from final tool results, and prevented late results from overwriting a new view or reopening a collapsed panel.
+- Executing items show a spinner icon before their names in both the checklist and child sessions, stopping on completion; other states keep their true meaning.
 
-- 行内事项也创建真实只读子会话，保存父会话实际工具过程、状态和结果；历史事项补建要求与结果，不重跑、不额外调用模型。支持冷父会话、保存失败重试、重启去重与执行归属变化后的历史保留。
-- 左侧点击会话同时打开并切换其下级列表，叶子只打开；箭头单独展开/收起，默认折叠。从行内记录增补时回到负责会话预填。
-- 2026-11-17 补充：明确 `parentId` 为组成归属、`dependsOn` 为先后依赖；独立设计、入口实现、整体验证优先委派，父子依赖死锁给出可操作的错误说明。
-- 左侧主会话增加子会话数量与展开入口、层级连线；侧栏延迟挂载或重建时重新挂载自己的会话树。子会话面板提供路径和返回父会话。
-- 行内事项显示真正负责的会话，详情可打开执行会话；保留已完成事项与真实历史，不补建虚假聊天或重跑。
-- 入口、面板标题及侧栏引导统一使用空复选框加列表线的待办图标；任务完成状态继续使用勾选标记。
-- 入口字体、按钮尺寸和间距与任务进度插件对齐；检测到任务进度入口时紧邻其右侧展示，卸载后恢复独立入口。
-- 客户端改用 `/api/taskflow/view` 和 `/api/taskflow/action`；服务端通过 Connection 的精确 Fetch 路由注册，不占用 Gateway 的共享拦截器。
-- 移除接口注册对 Web-only `webServer` 服务的等待，沿用宿主认证、请求体限制及仅所有者可访问的边界。
-- 保持 RPC 关联 ID 和标准响应格式，校验 Content-Type、JSON、方法与路径匹配、会话 ID；非法请求不执行动作。
-- 新增真实 WebServer、Connection、浏览器 RPC caller 的集成回归，复现资源回退 405，验证读写、鉴权、Gateway 共存及卸载重载。
-- plan/add 的 tasks 与 update 的 patch 使用明确的数组/对象 schema；兼容单层 JSON 字符串并在严格校验后执行，错误输入不落账。
-- 新增复杂度判断工具及规划检查：未判断为短问答且未建立清单时拦截业务工具；轮结束时最多提醒两次、最多四个规划步骤，失败在面板提示，提问和手动模式保留。
-- 回放真实会话失败参数，并增加真实 AgentLoop 的遗漏补建、工具门控、短问答和重试上限回归。
-- 工具视图支持横向拖宽、键盘调宽、悬浮拖动和重新停靠；布局偏好按会话保存。
-- 开始/继续直接提交可持久化的执行请求，支持恢复冷主会话；保留草稿、已完成下级与受阻报告，提交失败反馈可见。
-- 高复杂度独立事项自动委派；深度达到上限时显示行内执行原因。左侧增加真实子会话树，按直接父子地址导航，重试保留历史会话。
-- 任务账本新增可选执行地址及会话历史字段，无需清空或迁移既有计划；宿主兼容范围不变。
+- Inline items also create real read-only child sessions that save the parent session's actual tool process, status, and results; historical items get their requirements and results backfilled without rerunning or extra model calls. Cold parent sessions, save-failure retries, restart deduplication, and history retention after execution ownership changes are supported.
+- Clicking a session on the left opens and switches to its child list at the same time, while leaves only open; the arrow expands/collapses separately and is collapsed by default. Adding from an inline record returns to the responsible session with prefilling.
+- 2026-11-17 addendum: clarifies that `parentId` means composition ownership and `dependsOn` means sequential dependency; independent design, entry-point implementation, and end-to-end verification are delegated first, and parent-child dependency deadlocks produce an actionable error.
 
-## 0.1.2 — 任务入口与 RPC 修复（2026-11-16）
+- The left-hand main session gains a child-session count and expand entry plus hierarchy connectors; when the sidebar mounts late or is rebuilt it remounts its own session tree. Child-session panels provide a path and a way back to the parent session.
+- Inline items show the session actually responsible, and details can open the execution session; completed items and real history are preserved without fabricating fake chats or rerunning.
+- The entry, panel title, and sidebar guide uniformly use an empty-checkbox-plus-list-lines to-do icon; completed task status keeps the check mark.
+- The entry's font, button size, and spacing align with the task-progress plugin; when a task-progress entry is detected it is shown immediately to its right, and an independent entry is restored after unmount.
+- The client now uses `/api/taskflow/view` and `/api/taskflow/action`; the server registers exact Fetch routes through Connection and never occupies Gateway's shared interceptor.
+- Removed the API registration's wait on the Web-only `webServer` service, relying on the host's authentication, request-body limits, and owner-only access boundary.
+- RPC correlation IDs and the standard response format are preserved, validating Content-Type, JSON, method/path matching, and session ID; invalid requests never perform actions.
+- Added integration regressions with a real WebServer, Connection, and browser RPC caller that reproduce the resource-fallback 405 and verify read/write, auth, Gateway coexistence, and unmount/remount.
+- plan/add `tasks` and update `patch` use explicit array/object schemas; single-layer JSON strings are accepted and executed after strict validation, and bad input never reaches the ledger.
+- Added the complexity-judgment tool and planning checks: business tools are gated when no short-question judgment or checklist exists; at the end of a turn there are at most two reminders and at most four planning steps, failures are surfaced in the panel, and questions and manual mode are preserved.
+- Replayed real session failure arguments and added real AgentLoop regressions for missing-plan backfill, tool gating, short questions, and retry limits.
+- The tool view supports horizontal drag resizing, keyboard resizing, floating and dragging, and re-docking; layout preferences are saved per session.
+- Start/continue submits a persistable execution request directly, supports resuming a cold main session, keeps drafts, completed children, and blocked reports, and makes submit-failure feedback visible.
+- High-complexity independent items delegate automatically; when the depth limit is reached the inline reason is shown. A real child-session tree was added on the left, navigating by direct parent-child address and keeping historical sessions on retry.
+- The task ledger gains optional execution-address and session-history fields with no need to clear or migrate existing plans; the host compatibility range is unchanged.
 
-- 会话右上角入口改为图标 +「任务」，面板名称统一为「待办任务清单」。
-- 使用独立 `/taskflow` RPC 通道，避免抢占宿主 Gateway 的共享 `/api` interceptor 导致 HTTP 404。
-- 保留宿主认证和所有者校验，拒绝未知 RPC 方法，保持任务数据格式不变。
-- 新增真实宿主 HTTP 回归，覆盖旧冲突、读写、鉴权、Gateway 共存和卸载重载。
-- 客户端构建显式解析本地源码，支持受限目录中的可重复构建。
+## 0.1.2 — Task entry and RPC fixes (2026-11-16)
 
-## 0.1.1 — 插件信息修正（2026-11-16）
+- The session's top-right entry became icon + "Tasks", and the panel name is now uniformly "To-do Checklist".
+- Uses a dedicated `/taskflow` RPC channel to avoid taking over the host Gateway's shared `/api` interceptor and causing HTTP 404.
+- Keeps host authentication and owner checks, rejects unknown RPC methods, and leaves the task data format unchanged.
+- Added real-host HTTP regressions covering the old conflict, read/write, auth, Gateway coexistence, and unmount/remount.
+- The client build explicitly resolves local sources, supporting repeatable builds in restricted directories.
 
-- 同步已合并的本地与远端代码，保留两边提交历史。
-- 按 dsh-context 的说明结构整理安装、使用入口、功能图解、设置和注意事项。
-- 新增英文 README，中英文插件详情分别直接读取对应 README，并使用包含包名的展示名称。
-- 同步包版本、锁文件、README、双语详情和发布说明，修正旧的未发布状态。
-- 开发预览从包清单读取版本号，避免继续显示 alpha 版本。
-- 保留正式版的 DSH 兼容范围、旧宿主子会话 API 修复和现有任务数据格式。
+## 0.1.1 — Plugin information fixes (2026-11-16)
 
-## 0.1.0 — 正式版（2026-11-16）
+- Synced the merged local and remote code, preserving both sides' commit history.
+- Reorganized installation, usage entry, feature diagrams, settings, and notes following the dsh-context documentation structure.
+- Added an English README; the Chinese and English plugin details each read their own README directly, with display names that include the package name.
+- Synced package version, lockfile, READMEs, bilingual details, and release notes, correcting the stale unreleased status.
+- The development preview reads the version from the package manifest, so an alpha version is no longer displayed.
+- Kept the final release's DSH compatibility range, the old-host child-session API fix, and the existing task data format.
 
-- 将插件版本由 0.1.0-alpha.1 升级为 0.1.0，npm 发布标签改为 latest。
-- 宿主要求调整为 `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`，移除非 SemVer 的交集展示符。
-- 同步 dsh-llm / dsh-tools 的 peer 范围和锁文件，避免服务端依赖仍锁在 rc.2。
-- 兼容旧宿主子会话 API 的嵌套 request 和新宿主的平铺参数，单次调用创建激活，避免兼容回退重复执行。
-- 支持旧宿主的 Cordis 4.0 / Schemastery 3.18 与新宿主的 4.1 / 3.19，避免依赖树冲突。
-- 发布校验覆盖宿主版本边界、正式版标签、文档与依赖一致性；保留固定的开发依赖与历史验收记录。
-- 更新 README、双语插件详情、开发与发布文档，补充宿主管理器的手动检查和更新方式。
+## 0.1.0 — Final release (2026-11-16)
 
-运行验证以 `docs/acceptance.md` 及本次打包报告为准；包版本升级不代表 npm 或市场已经发布。
+- Upgraded the plugin version from 0.1.0-alpha.1 to 0.1.0 and changed the npm publish tag to `latest`.
+- Changed the host requirement to `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`, removing the non-SemVer intersection display notation.
+- Synced the dsh-llm / dsh-tools peer ranges and lockfile so server dependencies are no longer pinned to rc.2.
+- Supports both the nested `request` of the old host child-session API and the new host's flat parameters, creating the activation in a single call so compatibility fallbacks never execute twice.
+- Supports Cordis 4.0 / Schemastery 3.18 on older hosts and 4.1 / 3.19 on newer hosts, avoiding dependency-tree conflicts.
+- Release validation covers host version boundaries, final-release tags, and documentation/dependency consistency; fixed development dependencies and historical acceptance records are preserved.
+- Updated the README, bilingual plugin details, and development and release docs, and added how to manually check and update in the host manager.
 
-## 0.1.0-alpha.1 — 发布候选
+Runtime verification is governed by `docs/acceptance.md` and this packaging report; a version bump does not mean npm or the marketplace has published it.
 
-首次预发行准备；npm、GitHub Release 与市场收录尚未执行。
+## 0.1.0-alpha.1 — Release candidate
 
-- 独立持久任务账本、稳定 ID、增量调整、依赖与版本约束。
-- 按复杂度递归委派，受深度与并发控制；完成后通知直接父会话。
-- 层级导航、详情、筛选、折叠、按需左侧工具视图，复用 PRD 样式。
-- 按领域、调度、存储、宿主适配和客户端组件拆分源码。
-- 收紧 npm 包范围，补充双语详情、PNG 图标、截图声明和许可归属。
-- 增加生成物一致性、发布元数据、实际安装包及 CI 校验。
+First pre-release preparation; npm, GitHub Release, and marketplace listing have not been performed.
 
-目标宿主仅为 DSH 0.2.2-rc.2。固定响应模型 AgentLoop 与客户端测试已覆盖主要流程；完整 profile、真实模型及第三方工具仍需验收。
+- An independent persistent task ledger with stable IDs, incremental adjustment, dependencies, and version constraints.
+- Recursive delegation by complexity, bounded by depth and concurrency; the direct parent session is notified on completion.
+- Hierarchical navigation, details, filtering, collapsing, and an on-demand left-hand tool view, reusing the PRD styles.
+- Source split by domain, scheduling, storage, host adaptation, and client components.
+- Tightened the npm package scope and added bilingual details, a PNG icon, screenshot declarations, and license attribution.
+- Added generated-artifact consistency, release metadata, real installation package, and CI checks.
+
+The target host is only DSH 0.2.2-rc.2. The fixed-response model AgentLoop and client tests cover the main flows; a full profile, real models, and third-party tools still need acceptance.

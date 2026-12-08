@@ -26,7 +26,7 @@ export class TaskRuntime {
       await this.deliver();
       for (const [key, wait] of this.waiters) {
         const p = state.plans[wait.planId], t = p?.tasks[wait.taskId];
-        if (!t || t.attempt?.id !== wait.attemptId) { this.waiters.delete(key); wait.reject(new Error('等待任务的执行版本已失效')); continue; }
+        if (!t || t.attempt?.id !== wait.attemptId) { this.waiters.delete(key); wait.reject(new Error('The execution version being awaited is no longer valid')); continue; }
         // Return pending inline work to its responsible model; waiting for it
         // inside that same model call would deadlock the conversation.
         const pending = children(p, t.id).filter(c => ['running', 'queued', 'awaiting_children'].includes(c.status) && !(c.mode === 'inline' && c.executionSessionId === wait.sessionId));
@@ -62,24 +62,24 @@ export class TaskRuntime {
       activation = await this.host.start({ childId, parent, signal: run.controller.signal, maxDepth: this.service.options.maxDepth,
         label: `${task.id} ${task.title}`, outputSchema: RESULT_SCHEMA,
         prompt: [{ type: 'text', text: [
-          `你负责 ${task.id}：${task.title}。`, `整体目标：${plan.goal}`, `执行要求：${task.instructions}`, `完成标准：${task.criteria}`,
-          `本事项复杂度：${task.complexity}。执行前先判断是否需要拆解：需要则 taskflow_add 在本事项下增加具体子事项，再逐项 taskflow_start；无需拆解则 taskflow_assess(needsPlan:false, reason, taskId:"${task.id}") 保存判断依据。子事项执行时也要按自身复杂度判断，可再次拆解孙事项。简单事项留在本会话。`,
-          '先 taskflow_status 读取现有下级，按原 ID 继续未完成事项；保留完成记录，不重复规划。high 且 independent=true 的事项应委派；不要将其强制标为 inline。',
-          `本次任务历史结果：${task.report?.summary ?? '无'}。现有下级：${JSON.stringify(children(plan, task.id).map(t => ({ id: t.id, status: t.status, report: t.report })))}`,
-          '有下级事项时先用 taskflow_wait 等待其结果，再完成本层剩余工作。完成下级不代表你已完成。',
-          '实际执行过程、关键发现与阶段结果保留在当前子会话，通过 taskflow_progress 保存：写明本步目标、实际操作、关键发现或验证结果、下一步或阻塞原因，必要时附表格、代码片段和产物路径；只记录可观察事实，不用空泛状态代替。不要把中间过程逐条发回父任务。最终结果保存到本子会话后，仅通知直接父任务完成摘要与证据。',
-          '最终返回结构化结果 {"status":"completed|blocked|failed","summary":"实际结果与证据"}。不需父会话复核。',
-          '只能报告实际完成的工作；失败或缺少输入时返回 failed/blocked。不要调用原生委派工具绕过任务树。',
-          `依赖结果：${JSON.stringify(task.dependsOn.map(id => ({ id, report: plan.tasks[id].report })))}`,
+          `You are responsible for ${task.id}: ${task.title}.`, `Overall objective: ${plan.goal}`, `Execution requirements: ${task.instructions}`, `Completion criteria: ${task.criteria}`,
+          `Item complexity: ${task.complexity}. Before executing, judge whether decomposition is needed: if so, use taskflow_add to add concrete child items under this item, then taskflow_start them one by one; if not, use taskflow_assess(needsPlan:false, reason, taskId:"${task.id}") to record the basis. Child items are judged by their own complexity and may produce grandchildren. Keep simple items in this session.`,
+          'First call taskflow_status to read existing children and continue unfinished items under their original IDs; keep completion records and do not replan. Items that are high with independent=true should be delegated; do not force them to inline.',
+          `Previous result of this task: ${task.report?.summary ?? 'none'}. Existing children: ${JSON.stringify(children(plan, task.id).map(t => ({ id: t.id, status: t.status, report: t.report })))}`,
+          'When there are child items, first use taskflow_wait to await their results, then finish this layer\'s remaining work. Completing children does not mean you are done.',
+          'Keep the actual execution process, key findings, and phase results in the current child session and save them through taskflow_progress: state this step\'s goal, actual operations, key findings or verification results, and the next step or blocking reason, attaching tables, code snippets, and artifact paths when needed; record only observable facts and never substitute vague status. Do not send intermediate steps back to the parent task one by one. After saving the final result in this child session, notify only the direct parent task of the completion summary and evidence.',
+          'Finally return a structured result {"status":"completed|blocked|failed","summary":"actual result and evidence"}. Parent-session review is not required.',
+          'Report only work that was actually completed; on failure or missing input return failed/blocked. Do not call native delegation tools to bypass the task tree.',
+          `Dependency results: ${JSON.stringify(task.dependsOn.map(id => ({ id, report: plan.tasks[id].report })))}`,
         ].join('\n') }],
       });
-      if (activation.childId !== childId) throw new Error('宿主未使用已持久化的子会话 ID');
+      if (activation.childId !== childId) throw new Error('The host did not use the persisted child session ID');
       run.activation = activation;
       await this.service.activationReady(plan.id, task.id, run.attemptId);
       const result = await activation.result;
-      if (result.stopReason !== 'completed') throw new Error(`子任务停止：${result.stopReason}`);
+      if (result.stopReason !== 'completed') throw new Error(`Subtask stopped: ${result.stopReason}`);
       const report = result.structured;
-      if (!report || !['completed', 'blocked', 'failed'].includes(report.status) || typeof report.summary !== 'string') throw new Error('子任务缺少有效的结构化结果');
+      if (!report || !['completed', 'blocked', 'failed'].includes(report.status) || typeof report.summary !== 'string') throw new Error('The subtask returned no valid structured result');
       await this.service.settle(childId, task.id, run.attemptId, task.version, report, true);
     } catch (error) {
       try { await this.service.settle(childId, task.id, run.attemptId, task.version, { status: 'failed', summary: String(error.message) }, true); }
@@ -90,10 +90,10 @@ export class TaskRuntime {
   }
   async wait(sid, taskId, signal) {
     const view = this.service.view(sid), t = view.plan.tasks[taskId], key = `${view.plan.id}:${taskId}`;
-    if (this.waiters.has(key)) throw new Error('该任务已在等待下级结果');
+    if (this.waiters.has(key)) throw new Error('This task is already waiting for child results');
     await this.service.wait(sid, taskId);
     const result = new Promise((resolve, reject) => {
-      const abort = () => { this.waiters.delete(key); reject(new Error('等待已取消')); };
+      const abort = () => { this.waiters.delete(key); reject(new Error('Wait cancelled')); };
       this.waiters.set(key, { planId: view.plan.id, sessionId: sid, taskId, attemptId: t.attempt.id, resolve: value => { signal?.removeEventListener('abort', abort); resolve(value); }, reject: error => { signal?.removeEventListener('abort', abort); reject(error); } });
       if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
     });
@@ -116,7 +116,7 @@ export class TaskRuntime {
     }
   }
   async dispose() {
-    this.stopped = true; this.unsubscribe(); for (const wait of this.waiters.values()) wait.reject(new Error('Taskflow 已卸载')); this.waiters.clear();
+    this.stopped = true; this.unsubscribe(); for (const wait of this.waiters.values()) wait.reject(new Error('Taskflow has been unloaded')); this.waiters.clear();
     for (const run of this.runs.values()) { run.controller.abort(); await run.activation?.dispose().catch(error => this.host.log?.(error)); }
     await Promise.allSettled([...this.runs.values()].map(run => run.promise));
   }

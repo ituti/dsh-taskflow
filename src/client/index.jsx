@@ -28,7 +28,7 @@ export function apply(ctx) {
   ctx.effect(() => { const style = document.createElement('style'); style.dataset.dshTaskflow = ''; style.textContent = prototypeCss + '\n' + css; document.head.append(style); return () => style.remove(); });
   ctx.inject(['sidebarRightTabs', 'sidebarRight', 'uiWorkspace'], scope => {
     const openers = createToolOpeners(scope);
-    scope.effect(() => scope.sidebarRightTabs.register({ id: 'dsh-taskflow', kind: 'taskflow', priority: 'extension', keepMounted: true, title: () => '待办任务清单', guide: [{ id: 'taskflow', order: 0, title: () => '待办任务清单', icon: TaskIcon, description: () => '持久层级待办' }] }));
+    scope.effect(() => scope.sidebarRightTabs.register({ id: 'dsh-taskflow', kind: 'taskflow', priority: 'extension', keepMounted: true, title: () => 'To-do Checklist', guide: [{ id: 'taskflow', order: 0, title: () => 'To-do Checklist', icon: TaskIcon, description: () => 'Persistent hierarchical to-dos' }] }));
     const register = (slot, options, Component) => scope.effect(() => scope.slots.inject(slot, () => scope.slots.register({ name: slot, ...options }, Component)));
     const augment = async (props, value, target) => {
       const sid = typeof target === 'string' ? target : target?.childSessionId || props.sessionId;
@@ -40,7 +40,7 @@ export function apply(ctx) {
         if (sid === props.sessionId && props.inputActions) { props.inputActions.setDraft(value); return; }
         await new Promise(resolve => setTimeout(resolve, 50));
       } while (Date.now() < deadline);
-      throw new Error('负责会话尚未就绪，请返回父会话后增补事项');
+      throw new Error('The responsible session is not ready; return to the parent session and add the item there');
     };
     function Panel(props) {
       const view = useTaskflow(api, props.sessionId), tabInfo = props.useTabInfo?.(), key = useRef(Symbol());
@@ -83,8 +83,8 @@ export function apply(ctx) {
       }, [view.tool?.open, props.sessionId]);
       const renderer = (tool, file) => { const Renderer = renderers.get(file?.format) || renderers.get(tool.kind); return Renderer ? <Renderer tool={tool} file={file} sessionId={props.sessionId}/> : null; };
       const expanded = scope.sidebarRight.isExpanded() && (panelVisible || scope.sidebarRight.active()?.kind === 'taskflow');
-      const entry = <button type="button" className="tf-entry" title={expanded ? '收起待办任务清单' : '展开待办任务清单'} aria-label="待办任务清单" aria-expanded={expanded} onClick={() => { if (scope.sidebarRight.isExpanded() && (panelVisible || scope.sidebarRight.active()?.kind === 'taskflow')) scope.sidebarRight.toggleExpanded(); else scope.sidebarRight.openTab('taskflow'); refreshEntry(n => n + 1); }}><TaskIcon/><span>任务</span></button>;
-      return <><span ref={entryAnchor} className="tf-entry-anchor">{entryTarget ? createPortal(entry, entryTarget) : entry}</span>{view.tool?.open && <span className="tf-mobile-view"><button aria-pressed={!showTool} onClick={() => setShowTool(false)}>看对话</button><button aria-pressed={showTool} onClick={() => setShowTool(true)}>看工具</button></span>}{mount && createPortal(<ToolPanel key={props.sessionId} sessionId={props.sessionId} mount={mount} tool={view.tool} onClose={() => void api.action(props.sessionId, 'close-view', {})} renderer={renderer} openers={openers} foreground={foreground}/>, mount)}</>;
+      const entry = <button type="button" className="tf-entry" title={expanded ? 'Collapse To-do Checklist' : 'Expand To-do Checklist'} aria-label="To-do Checklist" aria-expanded={expanded} onClick={() => { if (scope.sidebarRight.isExpanded() && (panelVisible || scope.sidebarRight.active()?.kind === 'taskflow')) scope.sidebarRight.toggleExpanded(); else scope.sidebarRight.openTab('taskflow'); refreshEntry(n => n + 1); }}><TaskIcon/><span>Tasks</span></button>;
+      return <><span ref={entryAnchor} className="tf-entry-anchor">{entryTarget ? createPortal(entry, entryTarget) : entry}</span>{view.tool?.open && <span className="tf-mobile-view"><button aria-pressed={!showTool} onClick={() => setShowTool(false)}>Conversation</button><button aria-pressed={showTool} onClick={() => setShowTool(true)}>Tools</button></span>}{mount && createPortal(<ToolPanel key={props.sessionId} sessionId={props.sessionId} mount={mount} tool={view.tool} onClose={() => void api.action(props.sessionId, 'close-view', {})} renderer={renderer} openers={openers} foreground={foreground}/>, mount)}</>;
     }
     register('conversation.session.header.utilities', { id: 'taskflow', order: -5 }, SessionEntry);
   });

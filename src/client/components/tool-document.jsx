@@ -25,8 +25,8 @@ export function ToolDocument({ tool, file, sessionId, openers, foreground, custo
     void open(true);
   }, [sessionId, tool.id, tool.phase, tool.autoOpen, target, foreground, openers, custom]);
   return <div className="tf-document-view">
-    {(error || (tool.autoOpen === false && !hasOpened && !loading)) && <div className="tf-document-actions">{error && <p role="alert" className="tf-error">{error}</p>}<button className="btn small outline" disabled={!openers || !foreground || loading} onClick={() => void open()}>{error ? '重试打开' : '打开预览'}</button></div>}
-    {loading && <p role="status" className="tf-preview-loading">正在打开预览…</p>}
-    {file ? <div ref={container} className="tf-document-preview-target" aria-label={`${file.path} 文档预览`}/> : <div className="notice">{`网页操作由 ${tool.sourceTool || '浏览器工具'} 执行。浏览器视图打开相同地址；登录状态和页面进度由对应浏览器插件管理。`}</div>}
+    {(error || (tool.autoOpen === false && !hasOpened && !loading)) && <div className="tf-document-actions">{error && <p role="alert" className="tf-error">{error}</p>}<button className="btn small outline" disabled={!openers || !foreground || loading} onClick={() => void open()}>{error ? 'Retry opening' : 'Open preview'}</button></div>}
+    {loading && <p role="status" className="tf-preview-loading">Opening preview…</p>}
+    {file ? <div ref={container} className="tf-document-preview-target" aria-label={`${file.path} document preview`}/> : <div className="notice">{`Web operations are performed by ${tool.sourceTool || 'the browser tool'}. The browser view opens the same address; login state and page progress are managed by the corresponding browser plugin.`}</div>}
   </div>;
 }

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import semver from 'semver';
 import { SUPPORTED_DSH_RANGE, HOST_BOUNDARIES } from '../scripts/check-release.mjs';
 
-test('正式版声明、锁文件、peer 与宿主版本边界保持一致', async () => {
+test('Final-release declaration, lockfile, peers, and host version boundaries stay consistent', async () => {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'));
   assert.equal(pkg.version, '0.1.4');

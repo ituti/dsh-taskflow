@@ -28,18 +28,18 @@ ctx.llm.registerAdapter(['fixture'], new class extends LlmAdapter {
     if (options.purpose === 'taskflow.quick-replies') {
       const p = ctx.taskflow.service.view(options.sessionId).plan;
       const next = Object.values(p?.tasks ?? {}).find(t => !['completed', 'cancelled'].includes(t.status));
-      yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify([{ label: '查看进度', text: '汇报现有计划的实际进度和阻塞原因，不重建清单。' }, { label: next ? `继续执行 ${next.id}` : '整理完成结果', text: next ? `继续执行 ${next.id}，保留已完成事项。` : '整理已完成事项的结果与证据。' }, { label: '新增异常文件检查', text: '在文件校验事项下增补异常文件检查，先确认具体父任务。' }]) } };
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify([{ label: 'View progress', text: 'Report the actual progress and blocking reasons of the existing plan without rebuilding the checklist.' }, { label: next ? `Continue ${next.id}` : 'Compile completed results', text: next ? `Continue ${next.id} and keep completed items.` : 'Compile the results and evidence of completed items.' }, { label: 'Add abnormal-file check', text: 'Add an abnormal-file check under the file-validation item after confirming the concrete parent task.' }]) } };
       yield { type: 'finish', reason: { kind: 'stop' } }; return;
     }
     const sid = options.sessionId, view = ctx.taskflow.service.view(sid), own = view.currentTaskId;
     if (ctx.taskflow.planning.taskToAssess({ session: { id: sid } })) {
-      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: crypto.randomUUID(), name: 'taskflow_assess', arguments: JSON.stringify({ taskId: own, needsPlan: false, reason: '固定响应模型的单步演练，不执行真实业务或自动复杂度判断' }) } };
+      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: crypto.randomUUID(), name: 'taskflow_assess', arguments: JSON.stringify({ taskId: own, needsPlan: false, reason: 'Single-step drill of the fixed-response model; no real business work or automatic complexity judgment' }) } };
       yield { type: 'finish', reason: { kind: 'tool-calls' } }; return;
     }
     const job = queues.get(sid)?.shift();
-    const call = job ? await job() : sid !== 'taskflow-dev-main' && view.plan?.tasks[own]?.status === 'running' ? done('固定响应模型已完成子会话流程演练；此摘要不代表真实业务执行。') : null;
+    const call = job ? await job() : sid !== 'taskflow-dev-main' && view.plan?.tasks[own]?.status === 'running' ? done('The fixed-response model completed the child-session process drill; this summary does not represent real business execution.') : null;
     if (call) { yield { type: 'block-end', index: 0, block: { type: 'tool-call', id: crypto.randomUUID(), name: call.name, arguments: JSON.stringify(call.args) } }; yield { type: 'finish', reason: { kind: 'tool-calls' } }; }
-    else { yield { type: 'block-end', index: 0, block: { type: 'text', text: own ? `正在执行 ${own}。` : '流程状态已保存。你可以查看进度、增补事项或继续执行。' } }; yield { type: 'finish', reason: { kind: 'stop' } }; }
+    else { yield { type: 'block-end', index: 0, block: { type: 'text', text: own ? `Executing ${own}.` : 'Process state saved. You can view progress, add items, or continue execution.' } }; yield { type: 'finish', reason: { kind: 'stop' } }; }
   }
 }());
 await ctx.plugin(Plugin, { dataDir: join(dataDir, 'taskflow'), maxDepth: 2, maxConcurrent: 2 });
@@ -59,21 +59,21 @@ const shell = await readFile(join(root, 'scripts/dev.html'), 'utf8');
 function command(sid, prompt) {
   const service = ctx.taskflow.service, p = service.view(sid).plan;
   const tool = (name, args) => () => ({ name, args });
-  if (!p) return [tool('taskflow_plan', { title: prompt.slice(0, 50), goal: prompt, tasks: [{ title: '确认导入范围与边界', ref: 'scope' }, { title: '定义文档结构与去重', ref: 'schema', parentId: 'scope' }, { title: '异常文件检查', parentId: 'schema' }, { title: '独立子任务流程验证', complexity: 'high', independent: true }] })];
-  const add = prompt.match(/^(?:在\s*(.+?)\s*下)?新增(?:一个)?\s*(.+)$/);
+  if (!p) return [tool('taskflow_plan', { title: prompt.slice(0, 50), goal: prompt, tasks: [{ title: 'Confirm import scope and boundaries', ref: 'scope' }, { title: 'Define document structure and deduplication', ref: 'schema', parentId: 'scope' }, { title: 'Abnormal file check', parentId: 'schema' }, { title: 'Independent subtask flow verification', complexity: 'high', independent: true }] })];
+  const add = prompt.match(/^(?:add one under\s*(.+?):?\s*)?add(?: an)?\s*(.+)$/i);
   if (add) return [tool('taskflow_add', { parentId: add[1]?.trim(), tasks: [{ title: add[2].trim() }] })];
-  const start = prompt.match(/继续执行\s*(T-\d+)/);
-  if (start) return [tool('taskflow_start', { taskId: start[1] }), () => { const t = service.view(sid).plan.tasks[start[1]]; return t.mode === 'inline' ? { name: 'taskflow_complete', args: { taskId: t.id, version: t.version, attemptId: t.attempt.id, summary: '固定响应模型完成行内执行流程演练；未执行真实业务操作。' } } : { name: 'taskflow_status', args: {} }; }];
+  const start = prompt.match(/(?:continue|resume)\s*(T-\d+)/i);
+  if (start) return [tool('taskflow_start', { taskId: start[1] }), () => { const t = service.view(sid).plan.tasks[start[1]]; return t.mode === 'inline' ? { name: 'taskflow_complete', args: { taskId: t.id, version: t.version, attemptId: t.attempt.id, summary: 'The fixed-response model completed the inline execution process drill; no real business operations were performed.' } } : { name: 'taskflow_status', args: {} }; }];
   return [tool('taskflow_status', {})];
 }
 async function body(req) {
-  let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 200000) throw new Error('请求过大'); } return JSON.parse(raw || '{}');
+  let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 200000) throw new Error('Request too large'); } return JSON.parse(raw || '{}');
 }
 function messages(sid) {
   const session = ctx.agents.get(sid)?.session || ctx.sessions.get(sid); if (!session) return [];
   return session.snapshotEvents().filter(e => ['user/message', 'assistant/message'].includes(e.type)).flatMap(e => {
     const m = e.data.message ?? e.data;
-    if (m.source?.kind === 'runtime-context' || m.source?.summary === '持久任务状态') return [];
+    if (m.source?.kind === 'runtime-context' || m.source?.summary === 'Persistent task state') return [];
     const content = (m.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     return content ? [{ role: m.role, content, source: m.source?.kind }] : [];
   }).slice(-40);
@@ -89,7 +89,7 @@ const server = createServer(async (req, res) => {
     else if (req.method === 'GET' && url.pathname === '/theme.css') { result = theme; type = 'text/css; charset=utf-8'; }
     else if (req.method === 'GET' && url.pathname === '/prototype.css') { result = layout; type = 'text/css; charset=utf-8'; }
     else if (req.method === 'GET' && url.pathname === '/prototype') { result = prototype; type = 'text/html; charset=utf-8'; }
-    else if (req.method === 'GET' && url.pathname === '/tool-page') { result = '<html lang="zh-CN"><meta charset="utf-8"><body style="font:16px system-ui;padding:32px"><h2>本地工具页面</h2><p>用于验证实际 iframe 挂载、地址和会话绑定。</p><label>测试输入 <input placeholder="输入内容"></label></body></html>'; type = 'text/html; charset=utf-8'; }
+    else if (req.method === 'GET' && url.pathname === '/tool-page') { result = '<html lang="en"><meta charset="utf-8"><body style="font:16px system-ui;padding:32px"><h2>Local tool page</h2><p>Verifies the real iframe mount, address, and session binding.</p><label>Test input <input placeholder="Type something"></label></body></html>'; type = 'text/html; charset=utf-8'; }
     else if (req.method === 'POST' && url.pathname === '/rpc') {
       const a = await body(req), sid = a.sessionId ?? 'taskflow-dev-main', s = ctx.taskflow.service;
       if (a.method === 'taskflow/view') result = s.view(sid);
@@ -98,27 +98,27 @@ const server = createServer(async (req, res) => {
         else if (a.action === 'resume') {
           const request = s.continuation(sid, a.taskId, a.version);
           const owner = request.ancestors.find(t => t.mode === 'delegate' && !['running', 'awaiting_children'].includes(t.status));
-          queues.set(request.rootSessionId, command(request.rootSessionId, `继续执行 ${owner?.id || a.taskId}`));
+          queues.set(request.rootSessionId, command(request.rootSessionId, `continue ${owner?.id || a.taskId}`));
           result = await ctx.taskflow.actions.resume(sid, a.taskId, a.version);
         }
         else if (a.action === 'cancel') result = await s.cancel(sid, a.taskId, a.version);
         else if (a.action === 'reorder') result = await s.reorder(sid, a.taskId, a.direction, a.expectedVersion);
         else if (a.action === 'close-view') result = await s.closeView(sid);
         else if (a.action === 'quick-replies') result = await ctx.taskflow.replies.request(sid, a.refresh === true);
-        else throw new Error('未知操作');
+        else throw new Error('Unknown operation');
       } else if (a.method === 'dev/state') {
         if (!ctx.sessions.get(sid)) await getAgent(sid);
         const p = s.view(sid).plan;
         const flatten = nodes => nodes.flatMap(t => [{ id: t.executionSessionId, title: `${t.id} ${t.title}`, parentId: t.target.parentSessionId, record: t.target.mode === 'one-shot' }, ...flatten(t.children)]);
-        result = { plan: p, sessions: [{ id: 'taskflow-dev-main', title: p?.title ?? '主会话', parentId: null }, ...flatten(sessionTree(p))], messages: messages(sid) };
+        result = { plan: p, sessions: [{ id: 'taskflow-dev-main', title: p?.title ?? 'Main session', parentId: null }, ...flatten(sessionTree(p))], messages: messages(sid) };
       } else if (a.method === 'dev/message') {
-        const prompt = String(a.text ?? '').trim(); if (!prompt || prompt.length > 16000) throw new Error('消息为空或过长');
-        if (Object.values(s.view(sid).plan?.tasks ?? {}).some(t => t.recordSession?.id === sid)) throw new Error('此处为执行记录，请返回负责会话继续对话');
-        const agent = await getAgent(sid); if (agent.isRunning) throw new Error('请等待当前执行结束');
+        const prompt = String(a.text ?? '').trim(); if (!prompt || prompt.length > 16000) throw new Error('Message is empty or too long');
+        if (Object.values(s.view(sid).plan?.tasks ?? {}).some(t => t.recordSession?.id === sid)) throw new Error('This is an execution record; return to the responsible session to continue the conversation');
+        const agent = await getAgent(sid); if (agent.isRunning) throw new Error('Wait for the current execution to finish');
         queues.set(sid, command(sid, prompt));
         agent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: prompt }] })); result = { ok: true };
-      } else if (a.method === 'dev/tool') { await s.openView(sid, { kind: a.kind ?? 'browser', title: '本地验收工具', url: a.kind === 'terminal' ? undefined : `http://127.0.0.1:${port}/tool-page`, content: a.kind === 'terminal' ? 'Taskflow 验收输出\n此处展示工具输出，不执行命令。' : undefined }); result = { ok: true }; }
-      else throw new Error('未知请求');
+      } else if (a.method === 'dev/tool') { await s.openView(sid, { kind: a.kind ?? 'browser', title: 'Local acceptance tool', url: a.kind === 'terminal' ? undefined : `http://127.0.0.1:${port}/tool-page`, content: a.kind === 'terminal' ? 'Taskflow acceptance output\nThis shows tool output without executing commands.' : undefined }); result = { ok: true }; }
+      else throw new Error('Unknown request');
       result = JSON.stringify({ ok: true, value: result ?? null });
     } else { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(result);

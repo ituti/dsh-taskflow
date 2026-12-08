@@ -1,20 +1,20 @@
-# npm 与插件市场正式发布
+# npm and Plugin Marketplace Final Release
 
-本文件说明发布和市场收录流程。**0.1.4 已于 2026-11-18 发布到 npm，`latest` 为 0.1.4**，匿名下载、独立生产安装和注册表包的真实 AgentLoop 测试已核验。后续 npm 发布须递增版本号，不能覆盖已发布版本。npm、GitHub 标签、可选的 GitHub Release 附件和插件市场收录分别核验。
+This document describes the release and marketplace listing process. **0.1.4 was published to npm on 2026-11-18, and `latest` is 0.1.4**; anonymous download, standalone production installation, and a real AgentLoop test against the registry package have been verified. Subsequent npm releases must increment the version number and must not overwrite an already published version. npm, the GitHub tag, the optional GitHub Release assets, and the marketplace listing are verified separately.
 
-dsh-market 本身是市场应用，[官方投稿说明](https://github.com/dsh-market/dsh-market#submit-your-plugin)要求向 `awesome-dsh-plugin/awesome-dsh-plugin` 提交目录条目；不向市场应用仓库 PR 插件条目。当前申请与检查见 [SUBMISSION.md](../marketplace/SUBMISSION.md)。
+dsh-market itself is the marketplace application; its [official submission guide](https://github.com/dsh-market/dsh-market#submit-your-plugin) requires submitting a directory entry to `awesome-dsh-plugin/awesome-dsh-plugin`; do not submit plugin entries to the marketplace application repository. The current application and checks are described in [SUBMISSION.md](../marketplace/SUBMISSION.md).
 
-0.1.4 的发布代码为 `61740612507aee65656dc016f0e9ed470d5cfa92`，标签为 `v0.1.4`，Windows/Ubuntu CI 均通过。市场申请仍为 [#16424](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/16424)，已更新功能描述和发布验证记录；PR 提交、合并和市场刷新分别核验。
+The release commit for 0.1.4 is `61740612507aee65656dc016f0e9ed470d5cfa92`, the tag is `v0.1.4`, and both the Windows and Ubuntu CI runs passed. The marketplace application is still [#16424](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/16424), with the feature description and release verification record updated; PR submission, merge, and the marketplace refresh are verified separately.
 
-## 版本和兼容性
+## Version and Compatibility
 
-- npm 已发布版本：`0.1.4`；npm 发布标签：`latest`。
-- 宿主要求：`>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`。
-- `engines.dsh` 与必需 DSH peer 范围一致；开发依赖保持 `0.2.2-rc.2` 基线。
-- DSH 检查采用 `includePrerelease: true`；`∩` 只用于解释范围交集，不得写入 SemVer 字段。
-- 声明范围不代表每个宿主版本已实测。自动化记录、宿主版本与剩余原生界面/真实模型验收分别见 [acceptance.md](./acceptance.md)。
+- npm published version: `0.1.4`; npm dist-tag: `latest`.
+- Host requirement: `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`.
+- `engines.dsh` matches the required DSH peer range; the dev dependency stays on the `0.2.2-rc.2` baseline.
+- DSH checks use `includePrerelease: true`; `∩` is used only to explain range intersection and must not be written into SemVer fields.
+- The declared range does not mean every host version has been tested. Automation records, host versions, and the remaining native UI / real-model acceptance are covered in [acceptance.md](./acceptance.md).
 
-## 本地构建与打包
+## Local Build and Packaging
 
 ```sh
 npm ci --ignore-scripts
@@ -24,21 +24,21 @@ npm run check:package
 npm run check:hosts
 ```
 
-`check:release` 检查正式版本、标签、宿主范围边界、peer、README、入口、许可、图标和市场元数据。`check:package` 打包并在仓库外安装实际 tgz，验证生产入口、客户端 ModuleLoader 和真实 AgentLoop 固定模型集成，输出 `dist/package-report.json` 和 `dist/SHA256SUMS.txt`。打包上限为 128 KiB，解包上限为 512 KiB。
+`check:release` checks the final version, tag, host range boundaries, peer, README, entry points, license, icon, and marketplace metadata. `check:package` packs and installs the actual tgz outside the repository, verifies the production entry point, the client ModuleLoader, and the real AgentLoop integration with a fixed model, and outputs `dist/package-report.json` and `dist/SHA256SUMS.txt`. The packed size limit is 128 KiB and the unpacked size limit is 512 KiB.
 
-完整 PRD、开发截图、JSX/CSS 源、测试及脚本不进入 npm 运行包。安装用户无需构建。请以本次最终包报告为准，不沿用 alpha 包的哈希或体积。
+The full PRD, development screenshots, JSX/CSS sources, tests, and scripts are not included in the npm runtime package. Users installing the package do not need to build. Rely on the final package report for this release; do not reuse the hashes or sizes of alpha packages.
 
-## 原生宿主验收
+## Native Host Acceptance
 
-在独立 profile 中安装最终 tgz，核对插件标题/图标/详情、右侧任务槽位、左侧工具视图、真实模型多轮规划、子会话与孙子会话、直接父通知及重启后的计划恢复。测试目标最低宿主和实际使用的宿主版本，记录版本与结果。
+Install the final tgz in an isolated profile, and check the plugin title/icon/details, the right-side task slot, the left-side tool view, multi-turn planning with a real model, child sessions and grandchild sessions, direct-parent notification, and plan recovery after a restart. Test at the minimum supported host version and the host version actually in use, and record the versions and results.
 
-开发验收外壳、SemVer 边界测试与固定模型 AgentLoop 测试不能替代完整原生界面和真实模型验收。保留生产 profile 配置、原生会话与任务账本。
+The development acceptance shell, the SemVer boundary tests, and the fixed-model AgentLoop tests cannot replace full native UI and real-model acceptance. Keep the production profile configuration, native sessions, and task ledger.
 
-## 发布步骤
+## Release Steps
 
-1. 审查差异与验收记录，同步源码、锁文件、构建产物、文档、许可和素材。将完整代码推送 GitHub，确认远端 CI 通过，添加 `dsh-plugin` topic。
-2. 后续发布先在 package.json、锁文件及文档中递增版本，查询官方 registry 确认该版本未占用，再检查本机 npm 登录与发布权限。凭据及验证码不进入仓库或日志。以下以 `$taskflowVersion` 指代这次待发布的新版本，勿对已发布的 0.1.4 重复执行。
-3. 使用已经通过安装验证的同一个 tgz 发布：
+1. Review the diff and the acceptance records, and sync the source, lockfile, build artifacts, documentation, license, and assets. Push the complete code to GitHub, confirm that the remote CI passes, and add the `dsh-plugin` topic.
+2. For a subsequent release, first increment the version in package.json, the lockfile, and the documentation, query the official registry to confirm that the version is not taken, then check the local npm login and publish permissions. Credentials and verification codes must not enter the repository or logs. Below, `$taskflowVersion` refers to the new version being released this time; do not run these steps again against the already published 0.1.4.
+3. Publish using the same tgz that already passed installation verification:
 
    ```powershell
    npm whoami --registry=https://registry.npmjs.org/
@@ -48,21 +48,21 @@ npm run check:hosts
    npm view "dsh-taskflow@$taskflowVersion" version engines dist-tags repository dist --json --registry=https://registry.npmjs.org/
    ```
 
-4. 匿名下载官方 registry 的目标版本，核对 tarball 哈希与最终候选一致，再在独立 profile 按确切版本安装。npm 返回 HTTP 202 且提示正在处理时，等待公开仓库可见再核验，不因短时 404 重复发布。镜像同步与安装器最小发布时间窗口也可能导致短时不可见，分别核对版本、标签与已安装清单。
-5. 推送对应版本标签；如需 GitHub Release 安装来源，再创建 Release 并上传同一 tgz、SHA256SUMS 和包报告。Release 附件不是 npm 来源插件的目录收录前置条件；未创建时不宣称存在下载附件。
-6. 按 [市场贡献指南](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md) 投稿 `marketplace/Oak-liuhj__dsh-taskflow.yml`。只新增自己的条目，不手改目录生成的 README；仓库需创建满一天、含真实代码及 `dsh.bundle.patch`。本项目分类为 `workflow`，图标采用 GitHub 托管 PNG，截图由根目录 `screenshots.json` 声明。
-7. 分别记录 npm 发布、Release 下载、市场 PR、合并、目录刷新及实际可搜索/安装结果。npm 与目录通过发布包的 `repository` 关联，市场 YAML 不添加 `npm:` 字段。
+4. Anonymously download the target version from the official registry, confirm that the tarball hash matches the final candidate, then install the exact version in an isolated profile. If npm returns HTTP 202 and says it is processing, wait until the public repository shows it before verifying; do not republish just because of a brief 404. Mirror sync and the installer's minimum publish-age window can also cause brief unavailability, so verify the version, tag, and installed manifest separately.
+5. Push the corresponding version tag; if you need a GitHub Release as an installation source, then create the Release and upload the same tgz, SHA256SUMS, and package report. A Release asset is not a prerequisite for directory listing of an npm-sourced plugin; if none is created, do not claim that download assets exist.
+6. Submit `marketplace/Oak-liuhj__dsh-taskflow.yml` according to the [marketplace contributing guide](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md). Add only your own entry; do not hand-edit the generated README of the directory. The repository must be at least one day old and contain real code and a `dsh.bundle.patch`. This project is categorized as `workflow`, uses a GitHub-hosted PNG icon, and declares its screenshots in the root `screenshots.json`.
+7. Record separately the npm publish, the Release download, the marketplace PR, the merge, the directory refresh, and the actual searchable/installable result. npm and the directory are linked through the published package's `repository`; do not add an `npm:` field to the marketplace YAML.
 
-## 用户更新
+## User Updates
 
-通过注册表包名安装后，宿主插件详情的“重新检查”查询新版本，“更新”安装指定兼容版本。也可执行：
+After installing by registry package name, the host plugin details' "Recheck" queries for new versions and "Update" installs the specified compatible version. You can also run:
 
 ```sh
 dsh plugin --profile web add dsh-taskflow@0.1.4
 ```
 
-将 `web` 替换为实际 profile。Git、本地目录及 tgz 安装不使用宿主的 npm 注册表更新列表，应手动安装新来源。不要通过版本豁免强行跳过未满足的宿主要求。
+Replace `web` with the actual profile. Git, local directory, and tgz installations do not use the host's npm registry update list, so new sources must be installed manually. Do not use a version exemption to forcibly bypass unmet host requirements.
 
-## 后续维护
+## Ongoing Maintenance
 
-已发布 npm 版本不可覆盖。修复时递增版本，重新构建并验证最终 tgz。保持包名、根导出、ModuleLoader ID、Cordis 插件 ID 和数据目录稳定；不因版本号调整清空或重建任务账本。
+An already published npm version cannot be overwritten. To fix something, increment the version, rebuild, and verify the final tgz. Keep the package name, root export, ModuleLoader ID, Cordis plugin ID, and data directory stable; do not clear or rebuild the task ledger because of a version number change.

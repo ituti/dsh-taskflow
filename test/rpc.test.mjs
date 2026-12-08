@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerRpc } from '../src/server/rpc.mjs';
 
-test('精确 API RPC：格式、关联 ID、路径与方法匹配，非法请求不执行服务', async () => {
+test('Exact API RPC: format, correlation IDs, path and method matching, and invalid requests never execute the service', async () => {
   const routes = new Map(); let reads = 0, actions = 0, recommendations = 0;
   const scope = { connection: { fetch: { register(route) { assert.deepEqual(route.methods, ['POST']); assert.equal(route.requestBody, 'buffered'); routes.set(route.path, route); return () => routes.delete(route.path); } } }, effect: fn => fn() };
-  const planningState = { phase: 'blocked', message: '自动规划已停止重试', retries: 2 };
+  const planningState = { phase: 'blocked', message: 'Automatic planning has stopped retrying', retries: 2 };
   registerRpc({ inject: (names, fn) => { assert.deepEqual(names, ['connection']); fn(scope); } }, { view: sid => { reads++; return { sessionId: sid }; }, cancel: () => { actions++; } }, { view: () => planningState }, { resume: (sid, taskId, version) => { assert.deepEqual([sid, taskId, version], ['main', 'T-001', 1]); actions++; return { accepted: true }; } }, { request: (sid, refresh) => { recommendations++; assert.equal(sid, 'main'); assert.equal(refresh, true); return { phase: 'generating', items: [] }; } });
   assert.deepEqual([...routes.keys()], ['/api/taskflow/view', '/api/taskflow/action']);
   const raw = (body, path = 'view', contentType = 'application/json') => routes.get('/api/taskflow/' + path).fetch(new Request('http://localhost/api/taskflow/' + path, { method: 'POST', headers: { 'content-type': contentType }, body }));

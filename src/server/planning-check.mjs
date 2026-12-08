@@ -23,7 +23,7 @@ export class PlanningCheck {
       if (!task) { this.statuses.delete(agent.session.id); return null; }
       let state = this.states.get(agent);
       if (state?.turn !== turn || state.taskId !== task.id || state.version !== task.version) {
-        state = { turn, taskId: task.id, version: task.version, phase: 'assessing', retries: 0, steps: 0, message: `${task.id} 执行前需要模型判断是否拆解下级事项` };
+        state = { turn, taskId: task.id, version: task.version, phase: 'assessing', retries: 0, steps: 0, message: `Before executing, the model must decide whether ${task.id} should be split into child items` };
         this.states.set(agent, state);
       }
       if (++state.steps > MAX_STEPS && state.phase !== 'blocked') this.block(agent, state);
@@ -33,49 +33,49 @@ export class PlanningCheck {
     if (state?.turn !== turn) {
       // Don't impose a planning stage on host background agents or system notices.
       if (!messages.some(m => m.source?.kind === 'user')) return null;
-      state = { turn, phase: 'assessing', retries: 0, steps: 0, message: '正在判断是否需要任务计划' };
+      state = { turn, phase: 'assessing', retries: 0, steps: 0, message: 'Deciding whether a task plan is needed' };
       this.states.set(agent, state);
     }
     // A later step can only enter after the question tool has settled. Resume
     // checking the clarified goal instead of leaving an unlimited needs-info bypass.
-    if (state.phase === 'needs-info') { state.phase = 'assessing'; state.steps = 0; state.message = '信息已补充，正在判断任务计划'; }
+    if (state.phase === 'needs-info') { state.phase = 'assessing'; state.steps = 0; state.message = 'Information supplied; deciding on the task plan'; }
     if (++state.steps > MAX_STEPS && !['skipped', 'blocked', 'needs-info'].includes(state.phase)) this.block(agent, state);
     this.publish(agent, state);
     return state;
   }
   assess(agent, needsPlan, reason, taskId) {
     const state = this.states.get(agent);
-    if (!reason.trim()) throw new Error('请说明任务复杂度判断依据');
+    if (!reason.trim()) throw new Error('State the basis for the complexity judgment');
     const view = this.service.view(agent.session.id);
     if (view.plan) {
       const ref = taskId || view.currentTaskId;
-      if (!ref) throw new Error('请先启动待办事项，再判断是否拆解');
+      if (!ref) throw new Error('Start the to-do item before judging whether to decompose it');
       return this.service.assessDecomposition(agent.session.id, ref, needsPlan, reason);
     }
-    if (!this.enabled || !state) return { needsPlan, reason, message: needsPlan ? '请调用 taskflow_plan 保存实际待办' : '可直接回答；尚未创建任务计划' };
+    if (!this.enabled || !state) return { needsPlan, reason, message: needsPlan ? 'Call taskflow_plan to save the actual to-dos' : 'You may answer directly; no task plan has been created' };
     state.phase = needsPlan ? 'planning' : 'skipped';
-    state.message = needsPlan ? '需要任务计划，等待保存清单' : reason;
+    state.message = needsPlan ? 'A task plan is needed; waiting for the checklist to be saved' : reason;
     this.publish(agent, state);
-    return { needsPlan, reason, message: needsPlan ? '请立即调用 taskflow_plan；成功返回才代表清单已建立' : '本轮无需清单，可直接回答' };
+    return { needsPlan, reason, message: needsPlan ? 'Call taskflow_plan now; only a successful return means the checklist exists' : 'No checklist is needed this turn; answer directly' };
   }
   guard(exec) {
     const agent = exec.agent, state = agent && this.states.get(agent);
     if (agent && this.taskToAssess(agent)) {
       if (questions.has(exec.name) || ['taskflow_assess', 'taskflow_add', 'taskflow_status'].includes(exec.name)) return;
-      return '执行前请先判断当前事项复杂度：taskflow_assess(needsPlan:false, reason, taskId) 表示直接完成；需要拆解则 taskflow_add 在当前任务下保存具体下级，再逐项 taskflow_start。已有主计划不代表子任务无需再次判断。';
+      return 'Before executing, judge the current item\'s complexity: taskflow_assess(needsPlan:false, reason, taskId) means completing it directly; if it needs decomposition, use taskflow_add to save concrete children under the current task, then taskflow_start them one by one. An existing main plan does not mean subtasks need no further judgment.';
     }
     if (!this.enabled || !state || this.service.view(agent.session.id).plan || state.phase === 'skipped') return;
     if (state.phase === 'blocked') return state.message;
-    if (questions.has(exec.name)) { state.phase = 'needs-info'; state.message = '等待补充任务信息'; this.publish(agent, state); return; }
+    if (questions.has(exec.name)) { state.phase = 'needs-info'; state.message = 'Waiting for additional task information'; this.publish(agent, state); return; }
     if (allowed.has(exec.name)) return;
-    return '尚未建立任务清单：复杂任务先调用 taskflow_plan；短问答先用 taskflow_assess(needsPlan:false, reason) 说明无需计划；信息不足可先提问。';
+    return 'No task checklist yet: for complex tasks call taskflow_plan first; for short questions first call taskflow_assess(needsPlan:false, reason) to state that no plan is needed; if information is insufficient, ask first.';
   }
   block(agent, state) {
     if (state.taskId) {
-      state.phase = 'blocked'; state.message = `${state.taskId} 的拆解判断未完成，已停止自动重试。请明确继续此任务，判断是否需要下级事项。`;
+      state.phase = 'blocked'; state.message = `The decomposition decision for ${state.taskId} was not completed; automatic retries have stopped. Explicitly continue this task and decide whether it needs child items.`;
       this.publish(agent, state); return;
     }
-    state.phase = 'blocked'; state.message = '自动规划未能建立任务清单，已停止自动重试。可在会话中要求重新规划；当前回答或文档不代表清单已生成。';
+    state.phase = 'blocked'; state.message = 'Automatic planning did not create a task checklist; automatic retries have stopped. You may ask for replanning in the conversation; the current answer or document does not mean the checklist exists.';
     this.publish(agent, state);
   }
   stopping(agent, turn, signal) {
@@ -84,15 +84,15 @@ export class PlanningCheck {
       if (signal?.aborted || state.turn !== turn || !this.taskToAssess(agent) || state.phase === 'blocked') return;
       if (state.retries >= MAX_RETRIES || state.steps >= MAX_STEPS) { this.block(agent, state); return; }
       state.retries++; this.publish(agent, state);
-      agent.steer(createUserMessage({ source: { kind: 'taskflow', form: 'notice', summary: '下级任务拆解检查' }, content: [{ type: 'text', text: `${state.taskId} 尚未完成执行前拆解判断。请结合当前任务的要求、产物和复杂度：需要拆解用 taskflow_add 保存具体下级；可直接执行用 taskflow_assess(needsPlan:false, reason, taskId:"${state.taskId}") 说明依据。不要重建计划，不要重复执行已完成事项。` }] }));
+      agent.steer(createUserMessage({ source: { kind: 'taskflow', form: 'notice', summary: 'Child task decomposition check' }, content: [{ type: 'text', text: `${state.taskId} has not completed its pre-execution decomposition decision. Consider the current task\'s requirements, deliverables, and complexity: if it needs decomposition, use taskflow_add to save concrete children; if it can run directly, use taskflow_assess(needsPlan:false, reason, taskId:"${state.taskId}") to state the basis. Do not rebuild the plan, and do not redo completed items.` }] }));
       return;
     }
     if (signal?.aborted || !this.enabled || !state || state.turn !== turn || this.service.view(agent.session.id).plan || ['skipped', 'blocked', 'needs-info'].includes(state.phase)) return;
     if (state.retries >= MAX_RETRIES || state.steps >= MAX_STEPS) { this.block(agent, state); return; }
     state.retries++;
-    state.message = `尚未建立任务清单，正在重试（${state.retries}/${MAX_RETRIES}）`;
+    state.message = `No task checklist yet; retrying (${state.retries}/${MAX_RETRIES})`;
     this.publish(agent, state);
-    agent.steer(createUserMessage({ source: { kind: 'taskflow', form: 'notice', summary: '任务计划未落账检查' }, content: [{ type: 'text', text: `${state.message}。请根据原用户目标处理：复杂或明确要求计划的任务调用 taskflow_plan 保存具体待办；短问答调用 taskflow_assess(needsPlan:false, reason)；缺少信息则提问。不要重复执行已完成的业务操作，不要把输出文档当成任务账本。` }] }));
+    agent.steer(createUserMessage({ source: { kind: 'taskflow', form: 'notice', summary: 'Task plan not recorded check' }, content: [{ type: 'text', text: `${state.message}. Respond to the original user objective: for complex tasks or tasks that explicitly require a plan, call taskflow_plan to save concrete to-dos; for short questions, call taskflow_assess(needsPlan:false, reason); if information is missing, ask. Do not redo completed business operations, and do not treat an output document as the task ledger.` }] }));
   }
   async pauseBlocked(agent) {
     const state = this.states.get(agent); if (!state?.taskId || state.phase !== 'blocked') return;

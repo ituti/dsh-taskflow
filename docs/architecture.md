@@ -1,96 +1,96 @@
-# 架构与工具协议
+# Architecture and tool protocol
 
-## 组件
+## Components
 
 ```mermaid
 flowchart LR
-  Main[主会话模型] --> Tools[taskflow 工具]
-  Tools --> Service[TaskService 权威任务树]
-  Service --> Store[FileStore 原子文件账本]
-  Service --> Scheduler[TaskRuntime 队列与并发]
+  Main[Main session model] --> Tools[taskflow tools]
+  Tools --> Service[TaskService authoritative task tree]
+  Service --> Store[FileStore atomic file ledger]
+  Service --> Scheduler[TaskRuntime queue and concurrency]
   Scheduler --> Spawn[DSH subagents.startActivation]
-  Spawn --> Child[真实子会话]
+  Spawn --> Child[Real child session]
   Child --> Tools
-  Child --> Result[最终结构化结果]
+  Child --> Result[Final structured result]
   Result --> Service
-  Service --> Outbox[持久完成通知]
-  Outbox --> DirectParent[直接父会话 steer]
-  Service --> RPC[所有者 RPC]
-  RPC --> UI[层级清单与左侧工具视图]
+  Service --> Outbox[Persistent completion notification]
+  Outbox --> DirectParent[Direct parent session steer]
+  Service --> RPC[Owner RPC]
+  RPC --> UI[Hierarchy checklist and left tool view]
 ```
 
-`src/domain` 负责状态与归属规则；`src/application` 负责全树调度；`src/storage` 负责账本和事务；以上层无 DSH 依赖。`src/server` 分模块适配 rc.2 工具、配置、系统提示、Agent 事件、完成通知与所有者 RPC。`src/client` 使用会话槽位渲染导航，通过隔离 portal 展示左侧工具区。`scripts/dev` 是独立验收环境，不是生产入口。
+`src/domain` owns state and ownership rules; `src/application` owns whole-tree scheduling; `src/storage` owns the ledger and transactions; none of these layers depend on DSH. `src/server` adapts rc.2 tools, configuration, system prompts, agent events, completion notifications, and owner RPC in separate modules. `src/client` renders navigation using session slots and presents the left tool area through an isolated portal. `scripts/dev` is a standalone acceptance environment, not a production entry point.
 
-## 数据和归属
+## Data and ownership
 
-`taskflow.json` 保存 schema、全局修订号、plans、会话到计划的映射与通知 outbox。一个计划包含稳定 UUID、根会话 ID、任务字典、各会话当前任务、工具视图、事件记录。任务采用递增 `T-001` ID，标题修改与同级排序不改变 ID。
+`taskflow.json` stores the schema, global revision number, plans, session-to-plan mapping, and the notification outbox. A plan contains a stable UUID, the root session ID, the task dictionary, each session's current task, the tool view, and the event log. Tasks use sequential `T-001` IDs; changing a title or reordering siblings does not change the ID.
 
-任务父子关系与依赖关系分开建模。负责会话是直接父任务的执行会话；父任务尚未委派时向上回退到实际负责会话。行内任务复用负责会话；委派任务使用独立原生子会话，并在启动前持久化绑定。子会话只能改自己负责的子树，主会话可以操作整棵树。
+Task parent-child relationships and dependency relationships are modeled separately. The responsible session is the execution session of the direct parent task; when the parent task has not yet been delegated, it falls back upward to the actual responsible session. Inline tasks reuse the responsible session; delegated tasks use a separate native child session, with the binding persisted before startup. A child session may only modify the subtree it is responsible for; the main session may operate on the whole tree.
 
-任务版本描述当前要求，attempt UUID 描述一次执行。提交结果必须同时匹配两者及执行会话。更新要求会中止旧执行、递增版本；原报告和尝试号保留用于历史。完成后再增补下级会重新打开已完成祖先。取消保留记录和会话，不满足依赖的“已完成”条件。
+The task version describes the current requirements, and the attempt UUID describes one execution. A submitted result must match both, as well as the executing session. Updating requirements aborts the old execution and increments the version; the original report and attempt number are retained for history. Adding children after completion reopens the completed ancestors. Cancellation retains the record and session and does not satisfy the dependency's "completed" condition.
 
-## 状态
+## State
 
 ```mermaid
 stateDiagram-v2
-  pending --> queued: 委派启动
-  pending --> running: 行内启动
-  queued --> running: 分配并发名额和子会话
-  running --> awaiting_children: 等待下级，释放名额
-  awaiting_children --> running: 下级报告，恢复本层
-  running --> completed: 有效结果且下级已结束
-  running --> failed: 运行错误
-  running --> blocked: 缺少输入
-  running --> paused: 要求变更或宿主中断
-  queued --> paused: 宿主中断
-  completed --> pending: 新增下级
-  pending --> cancelled: 用户取消
+  pending --> queued: delegation start
+  pending --> running: inline start
+  queued --> running: concurrency slot and child session assigned
+  running --> awaiting_children: awaiting children, releases slot
+  awaiting_children --> running: child reports, this level resumes
+  running --> completed: valid result and children finished
+  running --> failed: runtime error
+  running --> blocked: missing input
+  running --> paused: requirement change or host interruption
+  queued --> paused: host interruption
+  completed --> pending: child added
+  pending --> cancelled: user cancellation
 ```
 
-图仅列主要转换；所有未取消状态均可按约束更新、取消。父任务必须完成自身剩余工作才能提交结果，等待下级不构成额外审核。等待接口返回未启动的行内事项，模型继续处理，避免等待自己的工作而死锁。深度上限在启动时同步判定，转行内执行并在工具返回中告知模型。
+The diagram lists only the main transitions; all non-cancelled states can be updated or cancelled subject to constraints. A parent task must complete its own remaining work before submitting its result; awaiting children does not constitute an extra review. The wait interface returns unstarted inline items so the model can continue working, avoiding deadlock from waiting on its own work. The depth limit is evaluated synchronously at start time; the task is converted to inline execution and the model is informed in the tool return value.
 
-## 模型工具
+## Model tools
 
-| 工具 | 参数与用途 |
+| Tool | Parameters and purpose |
 | --- | --- |
-| `taskflow_plan` | `title, goal, tasks`；仅首次创建，不覆盖已有计划 |
-| `taskflow_status` | 读取完整计划、当前任务、版本与工具视图 |
-| `taskflow_add` | `tasks, parentId?, expectedVersion?`；增补当前或指定任务 |
-| `taskflow_update` | `taskId, version, patch`；增量修改要求、模式、归属、依赖 |
-| `taskflow_cancel` | `taskId, version`；取消完整子树 |
-| `taskflow_reorder` | `taskId, direction, expectedVersion`；同级上移 -1 / 下移 1 |
-| `taskflow_start` | `taskId`；返回版本、模式、attempt 等实际执行信息 |
-| `taskflow_wait` | `taskId`；释放本层委派名额，等待下级运行结束 |
-| `taskflow_complete` | 行内任务提交 `taskId, version, attemptId, status?, summary` |
-| `taskflow_open_view` | `kind, title?, url?, content?, filePath?, files?`；展示实际页面或文档 |
+| `taskflow_plan` | `title, goal, tasks`; creates the plan once only, does not overwrite an existing plan |
+| `taskflow_status` | Reads the full plan, current task, versions, and tool view |
+| `taskflow_add` | `tasks, parentId?, expectedVersion?`; adds to the current or specified task |
+| `taskflow_update` | `taskId, version, patch`; incrementally modifies requirements, mode, ownership, dependencies |
+| `taskflow_cancel` | `taskId, version`; cancels the entire subtree |
+| `taskflow_reorder` | `taskId, direction, expectedVersion`; move sibling up -1 / down 1 |
+| `taskflow_start` | `taskId`; returns actual execution information such as version, mode, attempt |
+| `taskflow_wait` | `taskId`; releases the current level's delegation slot and waits for child execution to finish |
+| `taskflow_complete` | Inline task submits `taskId, version, attemptId, status?, summary` |
+| `taskflow_open_view` | `kind, title?, url?, content?, filePath?, files?`; displays the actual page or document |
 
-任务输入支持 `title / instructions / criteria / complexity / independent / mode / parentId / dependsOn`。同批次 `ref` 可用于父级与依赖引用，支持前向引用。`complexity` 为 low / medium / high，未指定模式时，中高复杂度且独立的任务委派，其他行内执行。`patch` 可修改 title、instructions、criteria、complexity、independent、mode、parentId、dependsOn；执行模式的变更需显式提供 mode。
+Task input supports `title / instructions / criteria / complexity / independent / mode / parentId / dependsOn`. The same-batch `ref` can be used for parent and dependency references, including forward references. `complexity` is low / medium / high; when no mode is specified, medium/high-complexity independent tasks are delegated and all others run inline. `patch` can modify title, instructions, criteria, complexity, independent, mode, parentId, and dependsOn; changing the execution mode requires mode to be provided explicitly.
 
-委派任务最终必须通过 DSH 原生结构化输出提交：
+Delegated tasks must ultimately submit through DSH's native structured output:
 
 ```json
-{ "status": "completed", "summary": "实际完成结果与可追溯证据" }
+{ "status": "completed", "summary": "actual result and traceable evidence" }
 ```
 
-也可以返回 `blocked / failed`，不会勾选完成。没有有效结构化结果、宿主停止原因异常或下级未结束时，任务不会误报完成。
+`blocked / failed` may also be returned, which does not tick the task as completed. Without a valid structured result, when the host stop reason is abnormal, or when children have not finished, the task is not falsely reported as completed.
 
-## 持久化和通知
+## Persistence and notifications
 
-所有修改串行事务执行；临时文件写入、fsync、rename 成功后才发布内存状态。单写入进程锁避免两个宿主同时覆盖。状态损坏会拒绝启动并保留原文件，不会用空状态覆盖。重启保留完成项，将中断任务暂停，不自动重跑。
+All modifications run as serialized transactions; in-memory state is published only after the temporary file write, fsync, and rename succeed. A single-writer process lock prevents two hosts from overwriting each other. Corrupted state refuses startup and preserves the original file instead of overwriting it with empty state. Restart preserves completed items, pauses interrupted tasks, and does not automatically rerun them.
 
-完成状态与 outbox 同一事务提交。通知以计划、任务、版本、attempt 的组合去重；Agent 收件箱和会话历史中的确定消息 ID 再次去重，送达后 flush 会话。父会话不在线或持久化失败则保留重送；旧版本待送通知作废。此实现不承诺外部浏览器、终端命令的业务操作恰好执行一次，重试前需依据实际环境确认。
+The completion state and the outbox are committed in the same transaction. Notifications are deduplicated by the combination of plan, task, version, and attempt; the deterministic message ID in the agent inbox and session history deduplicates again, and the session is flushed after delivery. If the parent session is offline or persistence fails, redelivery is retained; pending notifications for old versions are invalidated. This implementation does not promise exactly-once execution of business operations in external browsers or terminal commands; confirm against the actual environment before retrying.
 
-`taskflow_progress` 将模型给出的实际阶段进展写入当前任务的执行/记录子会话，校验当前执行归属及要求版本，不创建父级过程通知。行内工具结果按 toolCallId 绑定调用时的任务，防止切换事项后的迟到结果串写。最终完成通知发送前，先持久化子会话结果；记录失败保留 outbox 重试。直接父级为行内记录时，该父记录只追加最终完成摘要，负责执行的 Agent 仍按原通知链继续工作。
+`taskflow_progress` writes the actual stage progress provided by the model into the current task's recording/delegation child session, verifying current execution ownership and requirement version, and does not create parent-level progress notifications. Inline tool results are bound to the task from the time of the call by toolCallId, preventing late results from writing into the wrong task after switching items. Before the final completion notification is sent, the child session result is persisted first; if recording fails, the outbox is retained for retry. When the direct parent is an inline record, that parent record only appends the final completion summary, and the executing agent continues to work along the original notification chain.
 
-## 客户端与扩展
+## Client and extensions
 
-所有者专用 `/api` RPC：`taskflow/view`、`taskflow/action`。界面每 1.2 秒同步，不使用浏览器本地缓存作为权威数据。切换会话防止旧请求污染新视图，单次轮询不重叠。界面所有文本按 React 文本渲染，不解释 HTML。
+Owner-only `/api` RPC: `taskflow/view`, `taskflow/action`. The UI syncs every 1.2 seconds and does not use browser local cache as authoritative data. Session switching prevents stale requests from polluting the new view, and a single poll does not overlap with itself. All UI text is rendered as React text; HTML is never interpreted.
 
-原生 `sidebar.right.pane.tab` 槽位按注册定义 ID 挂载；头部入口使用 `conversation.session.header.utilities`。增补、修改、继续通过本会话输入 facade 预填并聚焦，用户发送后交给模型；取消和排序直接作为用户界面操作提交。
+Native `sidebar.right.pane.tab` slots are mounted by registration-defined ID; the header entry uses `conversation.session.header.utilities`. Add, update, and continue prefill and focus through this session's input facade, and are handed to the model once the user sends them; cancel and reorder are submitted directly as user interface operations.
 
-左侧工具 DOM 兼容层限定 rc.2 的 `[data-conversation-content]`、`data-conversation-session`、`data-content-phase`，只插入自己的节点和类名，不移动宿主内容。会话切换和卸载清理。没有目标节点时观察 DOM 等待出现，Hero 阶段不挤占布局。
+The left tool DOM compatibility layer is limited to rc.2's `[data-conversation-content]`, `data-conversation-session`, and `data-content-phase`, inserting only its own nodes and class names without moving host content. It cleans up on session switch and unmount. When the target node is absent, it observes the DOM until it appears, and does not crowd the layout during the Hero phase.
 
-可选注册专用工具渲染器：
+Optionally register a dedicated tool renderer:
 
 ```jsx
 const dispose = ctx.taskflowViews.register('browser', ({ tool, sessionId }) => (
@@ -98,26 +98,26 @@ const dispose = ctx.taskflowViews.register('browser', ({ tool, sessionId }) => (
 ));
 ```
 
-渲染器的浏览器控制、权限与交互由对应插件负责。可按 `browser/editor/terminal/plugin` 注册非文档专用工具视图。识别文档后，`sidebarRight.openResource(address,{revealIfOpened:false})` 创建专用资源标签，通过 `float(tabId)` 保留宿主预览的完整作用域，恢复原面板焦点与展开状态。rc.2/rc.3 未提供文档预览 Factory，因此通过自身预览标签的原生 `data-sidebar-right-tab`、`data-dockkit-float` 标记，仅适配该浮层的视口位置、尺寸、层级与裁剪，使其呈现在工具面板内部；不重挂 DOM，不替换插件渲染器，不复用用户标签。目标移动/调宽/滚动同步更新，切会话或卸载通过 `closeIn(sessionId,tabId)` 只释放自己的资源。该布局适配依赖当前宿主 DOM，升级需重新做 UI 验收；宿主格式与权限仍由预览插件负责。网页使用 `sidebarRight.openTab('browser', {params:{url}})`。
+Browser control, permissions, and interaction for the renderer are the responsibility of the corresponding plugin. Non-document dedicated tool views can be registered for `browser/editor/terminal/plugin`. Once a document is recognized, `sidebarRight.openResource(address,{revealIfOpened:false})` creates a dedicated resource tab and, through `float(tabId)`, preserves the full scope of the host preview while restoring the original panel focus and expanded state. rc.2/rc.3 do not provide a document preview Factory, so this uses the native `data-sidebar-right-tab` and `data-dockkit-float` markers of its own preview tab and adapts only that overlay's viewport position, size, stacking level, and clipping so that it renders inside the tool panel; it does not re-parent the DOM, does not replace the plugin renderer, and does not reuse user tabs. When the target moves, resizes, or scrolls, the adaptation updates in sync; on session switch or unmount it releases only its own resources through `closeIn(sessionId,tabId)`. This layout adaptation depends on the current host DOM and must be revalidated in UI acceptance after upgrades; host formatting and permissions remain the responsibility of the preview plugin. For web pages, use `sidebarRight.openTab('browser', {params:{url}})`.
 
-任务入口依据任务面板 useTabInfo 的实际可见状态及公开侧栏接口切换；清单可见时收起，隐藏或正在显示其他页面时打开清单。嵌入文档获得浮层焦点不会改变清单实际可见判断。
+Task entry switches based on the task panel's actual visibility state from useTabInfo and the public sidebar API; when the checklist is visible it collapses, and when the checklist is hidden or another page is being shown it opens the checklist. An embedded document gaining overlay focus does not change the actual visibility determination of the checklist.
 
-`tools/execute` 读取 SDK 的 `exec.arguments`，展示执行态；`tools/result` 只读取最终接纳的真实结果，从明确路径字段识别文档。视图 ID 防止旧结果覆盖新操作，已关闭的视图不会被迟到结果重新打开。失败结果不触发文档或浏览器自动打开。终端生成但未返回路径的文档，由模型显式调用 `taskflow_open_view` 指定。
+`tools/execute` reads the SDK's `exec.arguments` and shows the execution state; `tools/result` reads only the real result that was ultimately accepted and identifies documents from explicit path fields. The view ID prevents old results from overwriting new operations, and a closed view is not reopened by a late result. Failed results do not trigger automatic opening of a document or browser. For documents generated by the terminal without a returned path, the model specifies them explicitly by calling `taskflow_open_view`.
 
-Markdown 与 Office/PDF 均不在 Taskflow 内读取或解码，读取授权、格式渲染和加载错误沿用宿主文档预览插件。打开器在声明注入 `sidebarRightTabs/sidebarRight/uiWorkspace` 的子作用域中创建，仅使用该作用域服务；不访问 `remote.workspaceFiles` 或 `documentPreviews`。缺少资源声明时显示插件未就绪及重试按钮。自动打开只发生于前台会话，按工具/会话/路径去重；异步反馈在目标变更或卸载后丢弃。页面打开与第三方自动化浏览器的状态共享不作保证，专用实时控制视图通过扩展注册接入。浏览器地址仍只接受不含凭据的 HTTP(S)。
+Neither Markdown nor Office/PDF is read or decoded inside Taskflow; read authorization, format rendering, and loading errors follow the host document preview plugin. The opener is created in the sub-scope where `sidebarRightTabs/sidebarRight/uiWorkspace` are declared and injected, and uses only services from that scope; it does not access `remote.workspaceFiles` or `documentPreviews`. When a resource declaration is missing, it shows that the plugin is not ready along with a retry button. Automatic opening occurs only in the foreground session and is deduplicated by tool/session/path; asynchronous feedback is discarded after the target changes or on unmount. State sharing between page opening and third-party automated browsers is not guaranteed; dedicated live-control views are integrated through extension registration. Browser addresses still accept only credential-free HTTP(S).
 
-任务清单和侧栏树共享真实任务状态，只有 running 显示旋转图标和“进行中”；等待与受阻不混同。执行状态由启动、委派、等待和完成事务更新，UI 点击不伪造执行状态。
+The task checklist and the sidebar tree share real task state, and only running shows a spinning icon and "running"; awaiting and blocked are not conflated. Execution state is updated by the start, delegation, wait, and completion transactions; UI clicks do not fake execution state.
 
-### 原型样式来源
+### Prototype style sources
 
-左侧树的 session-row/session-children、状态圆点和输入框上方快捷回复的 suggestions 规则也从原型生成，隔离到 Taskflow 自有节点；主会话只添加样式类和自己的图标/状态节点，不移走原生标题与操作菜单，卸载恢复原控件。
+The left tree's session-row/session-children, status dots, and the suggestions rules for quick replies above the input box are also generated from the prototype and isolated to Taskflow's own nodes; the main session only adds style classes and its own icon/status nodes, does not move away the native title and action menu, and restores the original controls on unmount.
 
-行内记录与执行归属分离：记录的 parentSession 是直接父事项的记录/委派会话，executionSessionId 仍表示真正执行的 Agent。只在 attempts>0 时首次创建记录，不因规划或增补预建会话；旧版未执行记录保留但不投影到侧栏。创建记录不启动 Agent。委派父级尚无实际会话时不平铺下级，实际开始后补建。完成记录保留原 attempt 的父地址，不因父级重试重复生成。
+Record and execution ownership are separated: the record's parentSession is the direct parent item's recording/delegation session, while executionSessionId still denotes the agent that actually executes. The record is created on first use only when attempts>0, and sessions are not pre-created by planning or adding; legacy unexecuted records are retained but not projected to the sidebar. Creating a record does not start an agent. When a delegated parent has no actual session yet, children are not laid out flat but are created once the actual start occurs. Completion records retain the original attempt's parent address and are not regenerated when the parent retries.
 
-PlanningCheck 同时检查首轮规划与当前正在执行的中高复杂度事项。已有计划不再绕过子项检查；taskflow_assess 的 needsPlan 在此时表示是否需要下级，持久保存 decomposition.version/needsSplit/reason。判定需要拆解后必须实际 taskflow_add 落账才放行业务工具；已有下级逐项执行时递归检查。明确无需拆解的同版本判断在重载后仍有效；未落账的判断最多两次结束提醒、四个步骤后停止，避免无限重试。仅有模型判断权，不按关键词生成固定子任务。
+PlanningCheck checks both the initial planning round and the medium/high-complexity item currently being executed. An existing plan no longer bypasses the child-item check; at this point taskflow_assess's needsPlan indicates whether children are needed, persistently storing decomposition.version/needsSplit/reason. Once decomposition is judged necessary, business tools are released only after the decomposition is actually recorded via taskflow_add; when existing children are executed item by item, the check recurses. A same-version judgment that explicitly requires no decomposition remains valid after reload; a judgment that was not recorded ends with at most two closing reminders and stops after four steps, avoiding infinite retries. Only the model has judgment authority; fixed subtasks are not generated by keywords.
 
-快捷回复使用 conversation.input.dock 正式槽位，位于输入卡片上方，通过已认证 taskflow/action 的 quick-replies 读取。服务端调用当前模型的 llm.stream（purpose=taskflow.quick-replies），只传有限的最近文本和任务摘要，不提供工具、不进 Agent 收件箱、不更改任务。为推理和可见输出预留4096 tokens，60秒超时；分别处理max-tokens、认证、额度、格式与会话读取错误，不向客户端返回原始模型异常。上下文指纹去重，忙碌时取消旧生成；故障缓存至上下文变化或手动重试，卸载取消请求。冷会话读取原生request/header.header.config或model/selection恢复路由。点击通过 inputActions.insertText 的 draftRev 防冲突追加，保留引用和已有草稿。
+Quick replies use the official conversation.input.dock slot, located above the input card, and are read through the quick-replies of the authenticated taskflow/action. The server calls the current model's llm.stream (purpose=taskflow.quick-replies), passing only a limited amount of recent text and the task summary, without providing tools, entering the agent inbox, or changing tasks. 4096 tokens are reserved for reasoning and visible output, with a 60-second timeout; max-tokens, authentication, quota, format, and session-read errors are handled separately, and raw model exceptions are not returned to the client. Deduplication is by context fingerprint, and old generations are cancelled while busy; on failure the result is cached until the context changes or the user retries manually, and requests are cancelled on unmount. Cold sessions restore routing by reading native request/header.header.config or model/selection. Clicks are appended through the draftRev conflict-safe append of inputActions.insertText, preserving references and existing drafts.
 
-`npm run build` 与开发服务启动时执行 `scripts/prd-assets.mjs`。脚本读取仓库内保留的 PRD，生成 `src/client/generated` 内的组件作用域 CSS、SVG 路径与 Fish 标志。完整宿主只注入这些组件样式，不注入原型的全局 app/sidebar/composer 规则。`styles.css` 负责宿主隔离、工具 portal 和断点适配。
+`scripts/prd-assets.mjs` runs during `npm run build` and when the dev server starts. The script reads the PRD retained in the repository and generates component-scoped CSS, SVG paths, and the Fish logo into `src/client/generated`. The full host injects only these component styles, not the prototype's global app/sidebar/composer rules. `styles.css` handles host isolation, the tool portal, and breakpoint adaptation.
 
-验收外壳另以 `/prototype.css` 加载 PRD 的完整布局样式；`/prototype` 返回原始 PRD。外壳在窄屏通过区域标签切换，不改变宿主原有侧栏。任务详情在 document.body 使用原生模态 dialog，Escape、关闭按钮及遮罩外点击均可退出，避免把详情覆盖在右侧任务树内。
+The acceptance shell additionally loads the PRD's full layout styles via `/prototype.css`; `/prototype` serves the original PRD. The shell switches by area tabs on narrow screens without altering the host's existing sidebar. Task details use a native modal dialog on document.body, dismissible via Escape, the close button, or clicking outside the backdrop, avoiding overlaying details inside the right-side task tree.

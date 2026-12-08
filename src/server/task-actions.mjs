@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 function restoreLegacyRoute(scope, agent) {
   if (agent.model) return; // 0.2.2+ restores its own model-selection projection.
   const route = agent.session.requestHeader?.()?.config;
-  if (!route?.provider || !route.model) throw new Error('请先打开主会话并选择模型，再继续执行任务');
+  if (!route?.provider || !route.model) throw new Error('Open the main session and select a model before continuing the task');
   // rc.3 has no Agent.model. Restore only an otherwise empty route; a live
   // model picker or later routing plugin must remain free to select a new one.
   scope.on('system-prompt/assemble', async (_assembly, _context, next) => {
@@ -21,7 +21,7 @@ function restoreLegacyRoute(scope, agent) {
 export class TaskActions {
   constructor(ctx, service) { this.ctx = ctx; this.service = service; this.inFlight = new Map(); this.resuming = new Map(); this.handles = new Set(); this.unflushed = new Map(); }
   resume(sid, ref, version) {
-    if (this.stopped) throw new Error('Taskflow 已卸载');
+    if (this.stopped) throw new Error('Taskflow has been unloaded');
     const request = this.service.continuation(sid, ref, version);
     const key = `${request.rootSessionId}:${request.task.id}:${version}:${request.task.attempt?.id ?? 'new'}`;
     if (this.inFlight.has(key)) return this.inFlight.get(key);
@@ -39,25 +39,25 @@ export class TaskActions {
   }
   async send({ rootSessionId, task, ancestors }, key) {
     const agent = await this.root(rootSessionId), prefix = `taskflow-resume:${key}:`;
-    if (this.stopped) throw new Error('Taskflow 已卸载');
+    if (this.stopped) throw new Error('Taskflow has been unloaded');
     ({ task, ancestors } = this.service.continuation(rootSessionId, task.id, task.version));
     const pending = [...agent.inbox.nextStep, ...agent.inbox.nextTurn].find(m => m.id?.startsWith(prefix));
     const id = pending?.id || this.unflushed.get(key) || `${prefix}${randomUUID()}`;
     const seen = agent.session.snapshotEvents().some(e => e.type === 'user/message' && e.data?.id === id);
     if (!pending && !seen) {
-      const message = createUserMessage({ source: { kind: 'taskflow', form: 'action', summary: `继续执行 ${task.id}` }, content: [{ type: 'text', text: [
-        `用户点击继续执行 ${task.id}：${task.title}。这是执行请求，请实际调用任务工具推进，而非仅描述下一步。`,
-        `父任务链：${ancestors.map(t => `${t.id}(${t.status},${t.mode})`).join(' → ') || '主任务'}。`,
-        '先 taskflow_status 读取最新状态；若委派父任务已停止，从最外层未运行的委派父任务开始 taskflow_start，由新子会话继续目标事项。不要把下级改挂到主会话。',
-        '已完成事项及其结果必须保留，不重复创建同名清单或已存在下级。复杂且独立的事项委派子会话，简单事项在负责的会话执行。',
-        `上次结果：${task.report?.summary ?? '尚未执行'}。`,
-        '外部条件仍未满足时，明确列出缺少的输入或操作并保存受阻原因，不得虚报完成。',
+      const message = createUserMessage({ source: { kind: 'taskflow', form: 'action', summary: `Continue ${task.id}` }, content: [{ type: 'text', text: [
+        `The user clicked continue on ${task.id}: ${task.title}. This is an execution request: actually call the task tools to make progress instead of only describing the next step.`,
+        `Parent task chain: ${ancestors.map(t => `${t.id}(${t.status},${t.mode})`).join(' → ') || 'main task'}.`,
+        'First call taskflow_status to read the latest state; if a delegating parent task has stopped, start with taskflow_start from the outermost delegated parent task that is not running, so a new child session continues the target item. Do not reattach children to the main session.',
+        'Preserve completed items and their results; do not recreate checklists with the same name or duplicate existing children. Delegate complex, independent items to child sessions and run simple items in the responsible session.',
+        `Last result: ${task.report?.summary ?? 'not executed yet'}.`,
+        'If external conditions are still unmet, explicitly list the missing inputs or actions and save the blocking reason; never falsely claim completion.',
       ].join('\n') }] });
       this.unflushed.set(key, id); agent.followup({ ...message, id });
     }
-    if (!await this.ctx.sessions.flush(agent.session)) throw new Error('执行请求尚未持久化，请重试');
+    if (!await this.ctx.sessions.flush(agent.session)) throw new Error('The execution request was not persisted; please try again');
     this.unflushed.delete(key);
-    return { accepted: true, sessionId: rootSessionId, taskId: task.id, message: `已提交 ${task.id} 的执行请求至主会话，等待模型执行。` };
+    return { accepted: true, sessionId: rootSessionId, taskId: task.id, message: `Submitted an execution request for ${task.id} to the main session; waiting for the model to execute it.` };
   }
   async dispose() { this.stopped = true; await Promise.allSettled(this.inFlight.values()); await Promise.allSettled([...this.handles].map(h => h.dispose())); this.handles.clear(); this.unflushed.clear(); }
 }

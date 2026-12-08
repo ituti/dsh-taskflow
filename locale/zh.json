@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-taskflow",
-    "description": "智能任务编排插件：根据任务复杂度规划持久清单，按需委派多层子会话，完成后自动勾选并通知父任务。",
+    "description": "Intelligent task orchestration plugin: plans a persistent checklist based on task complexity, delegates multi-level child sessions on demand, and automatically checks items off and notifies the parent task when they complete.",
     "detail": "README.md"
   }
 }

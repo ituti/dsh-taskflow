@@ -10,10 +10,10 @@ const { registerRpc } = await import(process.env.TASKFLOW_TEST_RPC ? pathToFileU
 import { TaskService } from '../src/domain/task-service.mjs';
 import { MemoryStore } from '../src/storage/task-store.mjs';
 
-test('真实 WebServer + Connection：资源回退复现 405，精确 API 路由读写、鉴权、Gateway 共存和重载', async () => {
+test('Real WebServer + Connection: resource fallback reproduces the 405, exact API route read/write, auth, Gateway coexistence, and reload', async () => {
   const ctx = new Context(), clientCtx = new Context(), records = new Map();
   const service = new TaskService(new MemoryStore());
-  await service.create('main', { title: 'HTTP 验收', goal: '验证真实传输', tasks: [{ title: '待办一' }] });
+  await service.create('main', { title: 'HTTP acceptance', goal: 'Verify the real transport', tasks: [{ title: 'To-do one' }] });
   try {
     // Authentication uses only this fixture's in-memory secret and cookie.
     ctx.provide('credentials', { async modifyRecord(key, update) {
@@ -44,10 +44,10 @@ test('真实 WebServer + Connection：资源回退复现 405，精确 API 路由
     const old = await fetch(base + '/taskflow/view', { method: 'POST', headers: { cookie } });
     assert.equal(old.status, 405); assert.equal(old.headers.get('allow'), 'GET, HEAD'); await old.body?.cancel();
     assert.equal((await call('gateway/ping', {})).value, 'gateway');
-    const first = await call('taskflow/view'); assert.equal(first.value.plan.title, 'HTTP 验收');
-    const edit = await call('taskflow/action', { sessionId: 'main', action: 'update', taskId: 'T-001', patch: { title: '已修改' }, version: 1 });
+    const first = await call('taskflow/view'); assert.equal(first.value.plan.title, 'HTTP acceptance');
+    const edit = await call('taskflow/action', { sessionId: 'main', action: 'update', taskId: 'T-001', patch: { title: 'Modified' }, version: 1 });
     assert.equal(edit.ok, true);
-    assert.equal((await call('taskflow/view')).value.plan.tasks['T-001'].title, '已修改');
+    assert.equal((await call('taskflow/view')).value.plan.tasks['T-001'].title, 'Modified');
     const noAuth = await fetch(base + '/api/taskflow/view', { method: 'POST' }); assert.equal(noAuth.status, 401); await noAuth.body?.cancel();
     const untrusted = await fetch(base + '/api/taskflow/view', { method: 'POST', headers: { cookie, origin: 'https://untrusted.invalid' } }); assert.equal(untrusted.status, 403); await untrusted.body?.cancel();
     const guest = ctx.connection.createPeer({ principal: { kind: 'guest' } });
@@ -55,7 +55,7 @@ test('真实 WebServer + Connection：资源回退复现 405，精确 API 路由
     assert.equal(denied.status, 403); await denied.body?.cancel(); await guest.dispose();
     const wrongMethod = await fetch(base + '/api/taskflow/view', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'client-request', rpcId: 'mismatch', method: 'taskflow/action', payload: { sessionId: 'main', action: 'cancel', taskId: 'T-001' } }) });
     assert.equal((await wrongMethod.json()).result.error.code, 'gateway/bad-request');
-    assert.equal((await call('taskflow/view')).value.plan.tasks['T-001'].title, '已修改');
+    assert.equal((await call('taskflow/view')).value.plan.tasks['T-001'].title, 'Modified');
     await plugin.dispose(); await assert.rejects(call('taskflow/view'), /HTTP 404/);
     assert.equal((await call('gateway/ping', {})).value, 'gateway');
     const reloaded = await ctx.plugin(owner => registerRpc(owner, service));

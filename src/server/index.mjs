@@ -16,7 +16,7 @@ export { Config } from './config.mjs';
 export const name = 'taskflow';
 export const inject = ['tools', 'agents', 'sessions', 'systemPrompt', 'subagents', 'llm'];
 
-// 生命周期装配入口；状态、调度与宿主 API 适配各自独立。
+// Lifecycle assembly entry point; state, scheduling, and host API adapters remain independent.
 export async function apply(ctx, config = {}) {
   const dataDir = config.dataDir || join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'taskflow');
   const store = await new FileStore(dataDir).init();

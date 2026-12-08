@@ -25,7 +25,7 @@ export function registerToolViews(ctx, service, log) {
     if (!sid || !service.view(sid).plan || exec.name.startsWith('taskflow_') || ['structured_output', 'todo_write', 'ask_user'].includes(exec.name)) return next();
     const args = exec.arguments ?? {}, kind = kindOf(exec.name), id = exec.callId || randomUUID();
     const url = kind === 'browser' ? urlOf(args.url) || browserUrls.get(sid) || null : null;
-    await service.openView(sid, { kind, title: exec.name, id, url, phase: 'running', sourceTool: exec.name, content: '工具正在执行…' }).catch(log);
+    await service.openView(sid, { kind, title: exec.name, id, url, phase: 'running', sourceTool: exec.name, content: 'The tool is running…' }).catch(log);
     return next();
   }, { global: true });
   ctx.on('tools/result', (exec, result) => {

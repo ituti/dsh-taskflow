@@ -62,5 +62,5 @@ export function useCompactChecklist(enabled) {
     desired.current = clamp(event.key === 'Home' ? MIN_WIDTH : event.key === 'End' ? bridge.current.max : bridge.current.width + (event.key === 'ArrowLeft' ? 24 : -24), bridge.current.max);
     bridge.current.sync(); save();
   };
-  return { anchor, panel, dragging, separator: { role: 'separator', tabIndex: 0, 'aria-label': '调整待办任务清单宽度', 'aria-orientation': 'vertical', 'aria-valuemin': MIN_WIDTH, 'aria-valuemax': size.max, 'aria-valuenow': size.width, onPointerDown, onKeyDown } };
+  return { anchor, panel, dragging, separator: { role: 'separator', tabIndex: 0, 'aria-label': 'Resize To-do Checklist width', 'aria-orientation': 'vertical', 'aria-valuemin': MIN_WIDTH, 'aria-valuemax': size.max, 'aria-valuenow': size.width, onPointerDown, onKeyDown } };
 }

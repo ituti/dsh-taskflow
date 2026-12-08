@@ -16,7 +16,7 @@ export class InlineSessions {
   async acquire(id, meta) {
     const live = this.ctx.sessions.get(id); if (live) return { session: live, release: async () => {} };
     const persistence = this.ctx.get('sessionPersistence');
-    if (!persistence) throw new Error('宿主未提供会话持久化服务，无法保存事项子会话');
+    if (!persistence) throw new Error('The host provides no session persistence service; the item child session cannot be saved');
     let handle, session, detach;
     try {
       if (await persistence.stat(id)) {
@@ -24,7 +24,7 @@ export class InlineSessions {
         session = this.ctx.sessions.prepare(id, { seed: read.events, meta: structuredClone(handle.header), inheritedEventCount: handle.inheritedEventCount, eventState: read.eventState });
         const suffix = session.snapshotEvents().slice(read.events.length); if (suffix.length) await handle.append(suffix);
       } else {
-        if (!meta) throw new Error(`父会话不存在：${id}`);
+        if (!meta) throw new Error(`Parent session does not exist: ${id}`);
         session = this.ctx.sessions.prepare(id, { meta });
         handle = await persistence.create(session.header); const seed = session.snapshotEvents(); if (seed.length) await handle.append(seed);
       }
@@ -38,7 +38,7 @@ export class InlineSessions {
     const message = createUserMessage({ source: { kind: 'taskflow', form: 'notice', summary, record: { version: 1, ...record } }, content: [{ type: 'text', text }] });
     session.append('user/message', { ...message, id }, { surfaceOp: 'append' });
   }
-  async durable(session) { if (!await this.ctx.sessions.flush(session)) throw new Error('事项会话记录尚未持久化，将自动重试'); }
+  async durable(session) { if (!await this.ctx.sessions.flush(session)) throw new Error('The item session record is not yet persisted; it will be retried automatically'); }
   async ensure(plan, task) {
     // Planning alone must never materialize sidebar sessions. Existing records
     // remain intact; interrupted/completed executions may still recover theirs.
@@ -60,7 +60,7 @@ export class InlineSessions {
         child = await this.acquire(record.id, { parentSession: header.id, origin: 'subagent', cwd: header.cwd, delegationDepth: (header.delegationDepth ?? 0) + 1 });
         const session = child.session;
         if (!session.snapshotEvents().some(e => e.type === 'subagent/descriptor')) session.append('subagent/descriptor', { version: SUBAGENT_DESCRIPTOR_VERSION, mode: 'one-shot', provider: 'taskflow-inline', label: `${task.id} ${task.title}` });
-        this.note(session, `${record.id}-intro`, `${task.id} ${task.title}\n此事项在负责会话的上下文中执行。本子会话按待办层级保存要求、状态与实际执行记录，不单独调用模型。\n任务要求：${task.instructions || task.title}\n完成标准：${task.criteria || '按任务要求完成'}${!task.attempts ? '\n尚未执行；创建记录会话不代表任务已开始或已完成。' : ['completed', 'failed', 'blocked', 'cancelled'].includes(task.status) ? '\n本会话根据已有事项补建；历史过程仍保留在负责会话，以下展示已保存的执行结果。' : ''}`, `${task.id} 任务要求`);
+        this.note(session, `${record.id}-intro`, `${task.id} ${task.title}\nThis item executes in the context of the responsible session. This child session preserves requirements, status, and the actual execution record according to the to-do hierarchy, and does not call the model on its own.\nRequirements: ${task.instructions || task.title}\nCompletion criteria: ${task.criteria || 'Complete according to the task requirements'}${!task.attempts ? '\nNot executed yet; creating a record session does not mean the task has started or completed.' : ['completed', 'failed', 'blocked', 'cancelled'].includes(task.status) ? '\nThis session was reconstructed from an existing item; the historical process remains in the responsible session, and the saved execution results are shown below.' : ''}`, `${task.id} requirements`);
         await this.durable(session);
         if (!parent.session.snapshotEvents().some(e => e.type === 'subagent/catalog' && e.data.childId === record.id)) parent.session.append('subagent/catalog', { version: 1, childId: record.id, childCreatedAt: session.header.createdAt, mode: 'one-shot', label: `${task.id} ${task.title}` });
         await this.durable(parent.session);
@@ -69,8 +69,8 @@ export class InlineSessions {
       finally { await parent.release(); }
     }
     const key = `${record.id}-${task.version}-${task.attempt?.id || task.attempts}-${task.status}`;
-    const labels = { pending: '待执行', queued: '排队中', running: '执行中', awaiting_children: '等待下级', paused: '已暂停', blocked: '受阻', failed: '失败', completed: '已完成', cancelled: '已取消' };
-    this.note(child.session, key, `${task.id} 状态：${labels[task.status] || task.status}${task.report ? `\n${task.report.version === task.version ? '实际执行结果' : `历史结果 v${task.report.version}`}：\n${task.report.summary}` : ''}`, `${task.id} 执行状态`);
+    const labels = { pending: 'Pending', queued: 'Queued', running: 'Running', awaiting_children: 'Awaiting children', paused: 'Paused', blocked: 'Blocked', failed: 'Failed', completed: 'Completed', cancelled: 'Cancelled' };
+    this.note(child.session, key, `${task.id} status: ${labels[task.status] || task.status}${task.report ? `\n${task.report.version === task.version ? 'Actual result' : `Historical result v${task.report.version}`}:\n${task.report.summary}` : ''}`, `${task.id} status`);
     await this.durable(child.session);
     if (!record.created || task.recordError) await this.mutate(() => this.service.recordReady(plan.id, task.id, record.id));
     return child.session;
@@ -87,17 +87,17 @@ export class InlineSessions {
     }
   }
   progress(sid, ref, content, key) {
-    if (typeof content !== 'string' || !content.trim() || content.length > 16000) throw new Error('进展必须为非空文本，最多16000字符');
+    if (typeof content !== 'string' || !content.trim() || content.length > 16000) throw new Error('Progress must be non-empty text of at most 16000 characters');
     const plan = this.service.view(sid).plan, task = plan && currentTask(plan, sid);
-    if (!task || (ref && ref !== task.id) || task.executionSessionId !== sid || !['running', 'awaiting_children'].includes(task.status)) throw new Error('只能向当前正在执行的任务保存进展');
+    if (!task || (ref && ref !== task.id) || task.executionSessionId !== sid || !['running', 'awaiting_children'].includes(task.status)) throw new Error('Progress can only be saved to the task currently executing');
     return this.enqueue(async () => {
       const latest = this.service.view(sid).plan, live = latest?.tasks[task.id];
-      if (live?.version !== task.version || live?.attempt?.id !== task.attempt?.id || !['running', 'awaiting_children'].includes(live.status)) throw new Error('任务执行已变化，不能保存过期进展');
+      if (live?.version !== task.version || live?.attempt?.id !== task.attempt?.id || !['running', 'awaiting_children'].includes(live.status)) throw new Error('The task execution has changed; stale progress cannot be saved');
       const owned = task.mode === 'delegate' ? await this.acquire(sid) : null;
       try {
         const target = owned?.session ?? await this.ensure(latest, live);
-        if (!target) throw new Error('当前事项子会话尚未就绪');
-        this.note(target, `${sid}-progress-${key}`, content.trim(), `${task.id} 执行进展`, { category: 'progress' }); await this.durable(target);
+        if (!target) throw new Error('The current item child session is not ready yet');
+        this.note(target, `${sid}-progress-${key}`, content.trim(), `${task.id} progress`, { category: 'progress' }); await this.durable(target);
         return { taskId: task.id, sessionId: target.id, saved: true };
       } finally { await owned?.release(); }
     });
@@ -111,7 +111,7 @@ export class InlineSessions {
     if (this.savedResults.has(key)) return true;
     const owned = await this.acquire(task.executionSessionId);
     try {
-      this.note(owned.session, key, `${task.id} 最终结果（${report.status}）\n${report.summary}`, `${task.id} 最终结果`, { category: 'result', status: report.status });
+      this.note(owned.session, key, `${task.id} final result (${report.status})\n${report.summary}`, `${task.id} final result`, { category: 'result', status: report.status });
       await this.durable(owned.session); this.savedResults.add(key); return true;
     } finally { await owned.release(); }
   }
@@ -122,7 +122,7 @@ export class InlineSessions {
     const parentId = recordParentOf(plan, task);
     if (parentId && parentId !== notice.targetSessionId) {
       const parent = await this.acquire(parentId);
-      try { this.note(parent.session, `${notice.id}-child-completed`, `${task.id} 已完成\n${notice.report.summary}`, `${task.id} 已完成`); await this.durable(parent.session); }
+      try { this.note(parent.session, `${notice.id}-child-completed`, `${task.id} completed\n${notice.report.summary}`, `${task.id} completed`); await this.durable(parent.session); }
       finally { await parent.release(); }
     }
     return true;
@@ -139,9 +139,9 @@ export class InlineSessions {
     if (event.type === 'request/header') {
       // Native request headers carry config only; the step belongs to step/start.
       const step = event.data.step ?? parent.snapshotEvents().findLast(e => e.seq < event.seq && e.type === 'step/start')?.data.step;
-      text = Number.isInteger(step) && step > 0 ? `开始第 ${step} 步模型调用。` : '开始模型调用。'; category = 'model-call';
+      text = Number.isInteger(step) && step > 0 ? `Starting model call for step ${step}.` : 'Starting model call.'; category = 'model-call';
     }
-    if (event.type === 'tool/call' && !event.data.name.startsWith('taskflow_')) { text = `执行工具：${event.data.name}\n${event.data.arguments || ''}`; category = 'tool-call'; toolName = event.data.name; }
+    if (event.type === 'tool/call' && !event.data.name.startsWith('taskflow_')) { text = `Tool call: ${event.data.name}\n${event.data.arguments || ''}`; category = 'tool-call'; toolName = event.data.name; }
     if (['assistant/message', 'tool/result'].includes(event.type)) {
       const message = event.data.message ?? event.data;
       text = (message.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('\n');
@@ -151,7 +151,7 @@ export class InlineSessions {
       if (event.type === 'tool/result' && parent.snapshotEvents().some(e => e.type === 'tool/call' && e.data.callId === message.toolCallId && e.data.name.startsWith('taskflow_'))) return;
     }
     if (!text) return;
-    const labels = { 'model-call': '模型调用', 'model-output': '模型输出', 'tool-call': '工具调用', 'tool-result': '工具结果' };
+    const labels = { 'model-call': 'model call', 'model-output': 'model output', 'tool-call': 'tool call', 'tool-result': 'tool result' };
     const detail = { category, originSessionId: parent.id, originSeq: event.seq };
     if (toolName) detail.tool = toolName;
     if (event.data.message?.isError) detail.status = 'failed';

@@ -1,66 +1,66 @@
 # dsh-taskflow
 
-[简体中文](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README.md) · [English](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README_en.md)
+[English](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README_en.md) · [Canonical README](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README.md)
 
 [![npm version](https://img.shields.io/npm/v/dsh-taskflow)](https://www.npmjs.com/package/dsh-taskflow)
 [![GitHub stars](https://img.shields.io/github/stars/Oak-liuhj/dsh-taskflow?style=social)](https://github.com/Oak-liuhj/dsh-taskflow)
 
-**面向持久任务计划与多层子会话协作的 [DeepSeek Harness](https://www.deepseek.com/harness/) 智能任务编排插件。**
+**An intelligent task-orchestration plugin for [DeepSeek Harness](https://www.deepseek.com/harness/) built around persistent task plans and multi-level child-session collaboration.**
 
-[`dsh-taskflow`](https://www.npmjs.com/package/dsh-taskflow) 将主会话的目标组织为持续保留的任务树，让你看到要做什么、由哪个会话执行，以及哪些事项已经完成。
+[`dsh-taskflow`](https://www.npmjs.com/package/dsh-taskflow) organizes the goals of a main session into a task tree that persists across turns, so you can see what needs to be done, which session is doing it, and which items are already complete.
 
-详细操作见[使用指南](#使用指南)，包括任务规划、子会话协作、清单调整、工具视图和中断恢复。
+For step-by-step instructions see the [usage guide](#usage-guide), covering task planning, child-session collaboration, checklist adjustments, the tool view, and recovery from interruptions.
 
-- **持久任务清单** — 模型根据请求复杂度规划事项，使用独立任务账本保存；对话换轮、页面刷新和宿主重启不会自动清空计划。
-- **按需递归委派** — 简单事项在负责会话完成，复杂且独立的事项创建子会话；子会话可在深度与并发限制内继续拆分。
-- **完成自动通知** — 子会话返回有效完成结果后，自动勾选对应事项并通知直接父会话，无需主会话再次核对。
-- **对话增量维护** — 在当前执行或选中的任务下增补事项，也可在主会话明确指定目标父任务；支持修改要求、取消和调整顺序。
-- **层级任务导航** — 在右侧按层级查看清单、进度、执行状态和任务详情，跳转到对应执行会话。
-- **按需工具视图** — 浏览器、文件、命令或插件工具实际调用后，可在会话左侧展示对应页面或输出；工具区默认关闭。
+- **Persistent task checklist** — the model plans items according to the request's complexity and stores them in a dedicated task ledger; new conversation turns, page refreshes, and host restarts never clear the plan automatically.
+- **On-demand recursive delegation** — simple items finish in the responsible session, while complex, independent items get their own child sessions; child sessions may keep splitting within the depth and concurrency limits.
+- **Automatic completion notices** — once a child session returns a valid completion result, the corresponding item is checked off automatically and the direct parent session is notified, with no re-verification by the main session.
+- **Incremental in-conversation maintenance** — add items under the currently executing or selected task, or name the target parent task explicitly from the main session; requirements can be changed, items cancelled, and order adjusted.
+- **Hierarchical task navigation** — view the checklist, progress, execution status, and task details by hierarchy on the right, and jump to the corresponding execution session.
+- **On-demand tool view** — after a browser, file, command, or plugin tool is actually invoked, its page or output can be shown on the left of the session; the tool area is closed by default.
 
-![任务导航与会话](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop.png)
+![Task navigation and sessions](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop.png)
 
-*历史开发验收截图（0.1.0-alpha.1），使用固定响应模型，用于说明布局；不是当前版本的完整宿主截图。当前版本功能与验证范围见下方指南及[验收记录](docs/acceptance.md)。*
+*Historical development-acceptance screenshot (0.1.0-alpha.1) using the fixed-response model, shown to illustrate the layout; it is not a complete host screenshot of the current version. For the current version's features and verification scope, see the guide below and the [acceptance record](docs/acceptance.md).*
 
-## 安装 / 更新
+## Install / update
 
-### 在 DeepSeek Harness 网页版或桌面版中安装
+### Install in the DeepSeek Harness web or desktop app
 
-打开 **Plugins / 插件** → **Add plugin / 添加插件**，搜索 `dsh-taskflow`。如果结果中出现仓库 `Oak-liuhj/dsh-taskflow`，选择对应条目安装；尚未检索到时，可使用下方 CLI 按 npm 包名安装。
+Open **Plugins** → **Add plugin** and search for `dsh-taskflow`. If the repository `Oak-liuhj/dsh-taskflow` appears in the results, select that entry to install; if it is not found yet, install by npm package name with the CLI below.
 
-安装后按宿主提示重载对应 profile。插件需要宿主提供模型、工具与 `spawn` 子会话能力；桌面端需提供相同的 Web 渲染层服务。
+After installation, reload the corresponding profile when the host prompts you. The plugin needs the host to provide models, tools, and `spawn` child-session capabilities; the desktop app must provide the same web rendering-layer services.
 
-### 通过 dsh-market 发现
+### Discover it through dsh-market
 
-[dsh-market](https://github.com/dsh-market/dsh-market) 从 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 目录同步插件。收录申请、维护者合并和市场刷新是三个阶段，提交 PR 不代表已经可搜索；[投稿记录](marketplace/SUBMISSION.md) 单独记录状态。
+[dsh-market](https://github.com/dsh-market/dsh-market) syncs plugins from the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) catalog. A listing request, maintainer merge, and marketplace refresh are three separate stages; submitting a PR does not mean the plugin is already searchable. The [submission record](marketplace/SUBMISSION.md) tracks the status separately.
 
-目录收录并刷新后，在 **插件 → 插件市场** 搜索 `dsh-taskflow`，确认仓库为 `Oak-liuhj/dsh-taskflow`、npm 包名为 `dsh-taskflow`，并检查显示的 DSH 兼容要求后安装。若宿主使用 **发现 → 索引来源**，可添加市场提供的 `https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json`。搜索暂不可用时，已发布的 npm 包仍可直接安装。
+Once the catalog listing is merged and refreshed, search for `dsh-taskflow` under **Plugins → Plugin Marketplace**, confirm the repository is `Oak-liuhj/dsh-taskflow` and the npm package is `dsh-taskflow`, check the displayed DSH compatibility requirement, and then install. If your host uses **Discover → Index sources**, you can add the marketplace's `https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json`. When search is temporarily unavailable, the published npm package can still be installed directly.
 
-### 使用 `dsh` CLI 安装或更新
+### Install or update with the `dsh` CLI
 
 ```sh
 dsh plugin --profile web add dsh-taskflow@latest
 ```
 
-官方桌面版优先使用应用内插件管理器。只有确认当前桌面宿主实际使用 `desktop` profile 时，才使用以下命令：
+The official desktop app should use its built-in plugin manager first. Use the following command only after confirming that your desktop host actually uses the `desktop` profile:
 
 ```sh
 dsh plugin --profile desktop add dsh-taskflow@latest
 ```
 
-将 `web` 替换为实际 profile 名称。已通过 npm 包名安装的用户，也可在插件详情点击 **重新检查**，选择兼容版本后点击 **更新**，按宿主提示重启或重载。
+Replace `web` with your actual profile name. If you installed the plugin by npm package name, you can also click **Recheck** in the plugin details, choose a compatible version, click **Update**, and restart or reload as the host prompts.
 
-### 安装指定版本或本地构建
+### Install a specific version or a local build
 
-本说明对应 **0.1.4**，包含自动规划、递归子会话、工具插件预览、清单拖宽、推荐回复加载提示，以及默认展开的分类执行记录。固定该版本时，执行 `dsh plugin --profile desktop add dsh-taskflow@0.1.4`。安装前可查询 registry 当前版本：
+This guide corresponds to **0.1.4**, which includes automatic planning, recursive child sessions, tool-plugin previews, checklist resizing, a suggestion loading hint, and categorized execution records that expand by default. To pin this version, run `dsh plugin --profile desktop add dsh-taskflow@0.1.4`. You can query the registry's current version before installing:
 
 ```sh
 npm view dsh-taskflow version dist-tags --json
 ```
 
-已有 0.1.4 安装包 `.tgz` 时，在压缩包所在目录执行 `dsh plugin --profile desktop add ./dsh-taskflow-0.1.4.tgz`；安装后保存工作并重启 DSH。已经安装该版本的用户可直接进入下方使用指南。
+If you already have the 0.1.4 package `.tgz`, run `dsh plugin --profile desktop add ./dsh-taskflow-0.1.4.tgz` from the directory containing the archive, then save your work and restart DSH. If you already have this version installed, you can go straight to the usage guide below.
 
-需要自行打包时，在**包含上述修复的源码目录**执行：
+To build it yourself, run the following in the **source directory that contains the fixes above**:
 
 ```sh
 npm ci
@@ -70,274 +70,274 @@ npm run check:package
 dsh plugin --profile desktop add ./dist/dsh-taskflow-0.1.4.tgz
 ```
 
-这些命令需要 Node.js ≥24.9.0；`check:package` 会生成并验证 `dist/dsh-taskflow-0.1.4.tgz`。`dsh` 指你当前宿主提供的 CLI；如果终端找不到该命令，请使用宿主 CLI 的实际路径。安装后保存工作并重启 DSH。网页版将 `desktop` 换成 `web`。本地安装不等于发布到 npm，也不会自动更新其他 profile。
+These commands require Node.js ≥24.9.0; `check:package` creates and validates `dist/dsh-taskflow-0.1.4.tgz`. `dsh` refers to the CLI provided by your current host; if your terminal cannot find it, use the host CLI's actual path. After installation, save your work and restart DSH. For the web app, replace `desktop` with `web`. Installing locally is not the same as publishing to npm and does not automatically update other profiles.
 
-## 使用指南
+## Usage guide
 
-日常使用从主会话开始：描述目标，模型规划并执行持久任务；你通过右侧清单查看进度，通过对话调整要求，通过左侧子会话查看独立事项的执行过程。无需手动创建每个子会话，也无需手写工具调用参数。
+Daily use starts in the main session: describe the goal and the model plans and executes persistent tasks; you watch progress in the right-hand checklist, adjust requirements through the conversation, and inspect how independent items are being executed through the child sessions on the left. There is no need to create each child session by hand or to write tool-call arguments yourself.
 
-### 1. 打开插件入口
+### 1. Open the plugin entry
 
-确认插件安装并启用于当前 profile，安装或更新后按宿主提示重启、重载。DSH 需要配置可正常对话和调用工具的模型，并具备 `spawn` 子会话能力；文件、终端、浏览器等业务能力由宿主或对应插件提供。
+Confirm that the plugin is installed and enabled for the current profile, and restart or reload as the host prompts after installing or updating. DSH needs a model that can converse and call tools normally, plus `spawn` child-session capability; business capabilities such as files, terminals, and browsers are provided by the host or the corresponding plugins.
 
-进入主会话，在右上角点击 **清单图标 + 任务**，打开右侧的 **待办任务清单**。安装了任务进度插件时，入口位于其右侧；极窄窗口下可能仅显示图标。
+Open the main session and click **checklist icon + Tasks** in the top-right corner to open the **To-do Checklist** on the right. If the task-progress plugin is installed, the entry sits to its right; in extremely narrow windows only the icon may be shown.
 
-首次打开时清单为空是正常情况。提交需要多步骤处理的目标后，模型才会建立具体事项；短问答通常无需清单。
+An empty checklist on first open is expected. The model creates concrete items only after you submit a goal that needs multiple steps; short questions and answers usually need no checklist.
 
-### 2. 在主会话描述目标
+### 2. Describe the goal in the main session
 
-直接说明要完成的事情、范围和完成标准。例如：
-
-```text
-请为当前项目开发知识库文档导入功能。
-支持 Markdown 和 TXT，能够校验文件、保存导入结果，并提示失败原因。
-请先规划持久待办，再按依赖执行；复杂且独立的模块分配子会话，
-必要时由子会话继续拆分下级。完成后提供实际修改和验证结果。
-```
-
-模型会根据实际复杂度生成任务树，而不是要求你先列出每一项。条数、层级、标题和执行方式由任务内容决定，不是固定模板。
-
-- **需要执行**：正常描述目标即可；信息和工具齐备时，模型应在规划后继续推进。
-- **只需要规划**：在目标后明确补充“本轮只规划，暂不执行”。之后可以通过对话或 **开始** 按钮启动。
-- **已有计划**：继续在原主会话提出新要求，模型增量维护原清单，不因新一轮对话重建。
-
-任务计划以右侧面板保存成功为准。聊天中的普通 Markdown 清单和 `todo_write` 不会代替 Taskflow 的持久账本。
-
-### 3. 查看任务进度并启动执行
-
-计划建立后，右侧展示计划标题、稳定任务 ID、父子层级、状态和完成进度。已有计划时面板会尝试自动打开，也可以随时点击右上角入口打开。
-
-![任务导航与会话](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop.png)
-
-| 操作 | 用途 |
-| --- | --- |
-| **全局计划 / 当前会话** | 查看完整任务树，或聚焦当前会话负责的事项。 |
-| **全部事项 / 未完成 / 已完成 / 已取消** | 按状态筛选；为保留层级，匹配事项的祖先也可能显示。 |
-| 事项旁的折叠按钮 | 折叠或展开下级待办。 |
-| 点击事项标题 | 打开对应执行会话，或在负责会话聚焦该事项。 |
-| 事项右侧的详情菜单 | 查看要求、完成标准、父事项、执行说明和实际结果。 |
-| **开始** | 将该事项的执行请求提交给主会话，按依赖和归属启动。 |
-| **继续** | 请求恢复暂停、受阻或失败的事项。 |
-| 面板标题右侧的动态菜单 | 查看任务增补、执行、修改和结果等历史变更。 |
-
-也可以在主会话直接发送：
+State the task, its scope, and the completion criteria directly. For example:
 
 ```text
-按依赖执行现有计划，沿用原任务 ID，保留已完成结果。
+Please build a knowledge-base document import feature for the current project.
+Support Markdown and TXT, validate files, save the import results, and report failure reasons.
+Plan persistent to-dos first, then execute them in dependency order; assign complex, independent modules to child sessions,
+and let child sessions split further when needed. Provide the actual changes and verification results when done.
 ```
 
-**开始 / 继续** 会直接提交执行请求并显示反馈，不覆盖输入框中已有的草稿。模型需要先读取当前状态；有未运行的委派父任务时，先恢复父任务。提交成功表示请求已接收，不代表事项已经完成。
+The model builds the task tree from the actual complexity instead of asking you to list every item first. The number of items, their depth, titles, and execution modes are determined by the work itself, not by a fixed template.
 
-顶部完成进度按**未取消的根事项**统计。下级事项完成时，如果父事项还有剩余工作，顶部进度不一定立即增加。
+- **You want execution**: just describe the goal normally; when the information and tools are in place, the model should keep going after planning.
+- **You only want a plan**: explicitly add "plan only this turn, do not execute yet" after the goal. You can start execution later through the conversation or the **Start** button.
+- **A plan already exists**: keep making new requests in the same main session; the model maintains the existing checklist incrementally and does not rebuild it for a new turn.
 
-### 4. 查看子会话与多层协作
+The task plan is authoritative only once it is saved in the right-hand panel. Ordinary Markdown checklists in the chat and `todo_write` do not replace Taskflow's persistent ledger.
 
-插件根据复杂度和独立性选择执行方式：
+### 3. Check progress and start execution
 
-| 任务情况 | 执行方式 |
+Once a plan exists, the right-hand panel shows the plan title, stable task IDs, the parent-child hierarchy, statuses, and completion progress. When a plan already exists the panel tries to open automatically, and you can also open it at any time via the top-right entry.
+
+![Task navigation and sessions](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop.png)
+
+| Action | Purpose |
 | --- | --- |
-| 简单事项，或必须共享当前上下文 | 在父会话内完成，同时创建只读事项子会话，保存实际过程和结果。 |
-| 适合独立处理的复杂事项 | 委派真实子会话。高复杂度且独立的事项自动使用委派。 |
-| 子会话内还有可独立处理的复杂部分 | 继续拆分下级，并在深度允许时创建孙会话。 |
-| 达到最大委派深度 | 在负责会话内执行，在详情中说明原因。 |
+| **Global plan / Current session** | View the complete task tree, or focus on the items owned by the current session. |
+| **All items / Incomplete / Completed / Cancelled** | Filter by status; to preserve the hierarchy, ancestors of matching items may also be shown. |
+| The collapse button next to an item | Collapse or expand its child to-dos. |
+| Clicking an item title | Open the corresponding execution session, or focus that item in the responsible session. |
+| The details menu on the right of an item | View requirements, completion criteria, parent item, execution notes, and the actual result. |
+| **Start** | Submit that item's execution request to the main session and start it according to dependencies and ownership. |
+| **Continue** | Request the resume of a paused, blocked, or failed item. |
+| The activity menu at the right of the panel title | View historical changes such as additions, executions, modifications, and results. |
 
-左侧沿用原型的气泡图标、展开箭头、状态圆点、36px 行高、12px 圆角和层级连线；进行中的事项显示旋转图标。点击子会话可查看执行过程，右侧清单仍可切换到全局计划。会话记录创建后，左侧约每 1.2 秒同步。
-
-**仅规划时只生成右侧清单，执行到哪项才创建哪项的子会话。** 行内事项在 `taskflow_start` 后创建记录子会话；委派事项获得执行名额后创建实际执行会话，不提前创建所有待办的会话。行内子项挂在对应父事项的记录下；实际操作仍由负责会话完成，记录不额外调用模型、不占用委派名额。旧版提前建立但尚未执行的记录会保留数据，并从插件侧栏隐藏，真正开始后再展示。
-
-每层中高复杂度事项在执行前都由模型判断是否继续拆解；需要则保存下级事项，无需则保存直接执行的依据。已有主清单不会跳过子任务判断，子任务也能继续拆解孙任务。判断按任务版本保存；要求变化后重新判断。低复杂度动作可直接执行，深度与并发限制仍然生效。
-
-左侧会话列表默认收起下级。点击主会话或某条子会话时，打开该会话；如果它有下级，则同时展开，已展开时再次点击会收起。没有下级时只打开会话。箭头可单独切换展开状态，层级连线表示直接父子关系。在子会话任务面板中，可通过路径或“返回父会话”回到上级。点击行内事项会打开其记录子会话；从记录面板增补要求时，自动回到负责会话预填，仍需你确认发送。
-
-**执行先后不等于父子关系。** “勘察、设计、实现、接入、整体验证”通常是主目标下的同级阶段，通过前置依赖排序；只有某阶段的组成事项才挂在该阶段下面。中高复杂度、具有独立产物的设计、入口开发或验证事项应优先委派；共享项目文件、读取前序结果不意味着必须使用同一会话。简短操作或必须共享当前对话的事项仍可行内完成。
-
-希望独立执行时，可在主会话明确说明：
+You can also send this in the main session:
 
 ```text
-将设计、入口开发和整体验证规划为主目标下的同级事项，按前置依赖执行。
-每项使用独立子会话，读取前序任务保存的产物；任务内部再按实际复杂度拆分。
-已完成的事项保留原记录，不要为了补建会话重复执行。
+Execute the existing plan in dependency order, keep the original task IDs, and preserve completed results.
 ```
 
-历史行内事项会补建真实的记录子会话，显示原任务要求和已保存的执行结果；历史过程仍在原父会话中，补建不会重跑任务或伪造缺失的过程。新执行的行内事项会持续保存实际工具过程。保存失败会在面板显示原因并自动重试，重启或重试不会重复创建同一记录。任务 ID、执行版本和完成结果保持不变。
+**Start / Continue** submits an execution request directly and shows feedback without overwriting any draft already in the input box. The model first reads the current state; if a delegated parent task is not running, it resumes the parent first. A successful submission means the request was accepted, not that the item is complete.
 
-默认 `maxDepth: 2`，主会话为深度 0，允许子会话和孙会话两层委派；默认 `maxConcurrent: 2`，全树最多两个委派名额同时执行。父任务等待下级时会释放名额，供下级继续执行。
+The completion progress at the top counts **non-cancelled root items**. When a child item completes but its parent still has remaining work, the top progress does not necessarily increase immediately.
 
-子会话返回有效完成结果后，对应事项自动勾选，并通知**直接父会话**；父会话继续自己的剩余工作，无需主会话再次核对或批准。某个子项完成不代表整个父任务已完成。
+### 4. Child sessions and multi-level collaboration
 
-#### 模型推荐的快捷回复
+The plugin chooses an execution mode based on complexity and independence:
 
-输入框上方会根据当前会话的最新对话、任务进度和阻塞原因，生成 **3–5 条推荐回复**。点击后将内容填入输入框；已有草稿和引用会保留，确认后由你发送。不会仅因点击推荐就执行任务。
-
-推荐使用当前会话所选模型，属于额外的短请求，预留 4096 tokens（含模型推理），最多等待 60 秒。相同上下文共享缓存，轮询不会重复调用模型；对话或任务状态变化后更新。执行中暂不生成；失败显示连接、模型认证/额度、超时或输出格式等原因及重试入口，不循环重试，也不以固定文案冒充模型推荐。刚安装后若提示后端未加载，请重启 DSH；尚无对话或未选择模型时，需要先正常交流。可通过 `quickReplies: false` 关闭。
-
-### 5. 在对话中增补、修改和取消事项
-
-在主会话说明要调整哪个事项。下面的 ID 仅为示例，请替换成清单里的实际 ID；需要多项调整时，分条说明目标和要求。
-
-| 需要做什么 | 对话示例 |
+| Situation | Execution mode |
 | --- | --- |
-| 在当前事项下增补 | `在当前任务下新增一个移动端检查。` |
-| 在指定事项下增补 | `在 T-003 下新增一个“导入失败时保留原数据”的验证事项。` |
-| 修改任务要求 | `修改 T-003 的要求：增加重复文件检测，并明确错误提示。` |
-| 调整执行顺序 | `将 T-005 移到同级事项的前面，保留原 ID。` |
-| 取消任务 | `取消 T-006 及其下级，保留历史，不改变其他事项。` |
+| A simple item, or one that must share the current context | Complete it in the parent session and create a read-only item child session that saves the actual process and results. |
+| A complex item suitable for independent work | Delegate to a real child session. High-complexity independent items delegate automatically. |
+| A complex part inside a child session that can be handled independently | Split it further and create grandchild sessions when depth allows. |
+| The maximum delegation depth is reached | Execute in the responsible session and explain why in the details. |
 
-新增事项默认挂到当前正在执行或选中的事项下；主会话可用任务 ID 或唯一完整名称明确指定父任务。没有定位到当前事项时新增到根计划；名称重复或找不到目标时，需要进一步澄清。子会话只能维护自己负责的子树，跨事项调整请在主会话提出。
+The left-hand list keeps the prototype's bubble icon, expand arrow, status dot, 36px row height, 12px corner radius, and hierarchy connectors; in-progress items show a spinner. Click a child session to view its execution process, and the right-hand checklist can still switch to the global plan. Once session records are created, the left list syncs roughly every 1.2 seconds.
 
-![任务详情与操作](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/task-detail.png)
+**When you only plan, only the right-hand checklist is produced; a child session is created for an item only when it actually executes.** Inline items create a record child session after `taskflow_start`; delegated items create their real execution session once they get an execution slot, so sessions for all to-dos are never created up front. Inline child items hang under their parent item's record; the actual work still happens in the responsible session, and records neither call the model again nor occupy a delegation slot. Records created early by older versions but never executed keep their data and are hidden from the plugin sidebar, reappearing after they truly start.
 
-也可以通过界面操作：
+Before execution, the model decides whether to split each medium- or high-complexity item at every layer; if so it saves child items, and if not it saves the basis for direct execution. An existing main checklist does not skip the child-task judgment, and child tasks can split grandchildren in turn. Judgments are stored per task version and are refreshed when requirements change. Low-complexity actions can run directly, and the depth and concurrency limits still apply.
 
-- 面板底部的 **在当前任务下增补 / 在主任务下增补**，或详情中的 **增补下级事项**：预填输入框，补充内容后发送。
-- **修改要求**：预填输入框，写明新要求后发送。
-- **取消任务**：直接取消该事项及其下级，保留记录，取消不计为完成。
-- **上移 / 下移**：直接调整同级顺序，保留任务 ID 和执行历史；依赖约束仍然生效。
+The left-hand session list collapses children by default. Clicking the main session or a child session opens that session; if it has children it also expands them, and clicking again while expanded collapses them. Sessions without children simply open. The arrow toggles the expanded state separately, and hierarchy connectors represent direct parent-child relationships. In a child session's task panel you can return to the parent via the breadcrumb path or "Back to parent session". Clicking an inline item opens its record child session; when you add requirements from a record panel, it returns to the responsible session with prefilling, and you still confirm and send.
 
-修改要求后版本递增，旧执行结果不能完成新要求；受影响的未完成下级会暂停，之后按新要求继续。向已完成事项增补下级时，该事项及已完成祖先会重新打开，历史报告仍保留。
+**Execution order is not the same as parent-child structure.** "Survey, design, implement, integrate, verify end to end" are usually sibling phases under the main objective, ordered by prerequisites; only an item's constituent work hangs beneath it. Medium- or high-complexity design, entry-point development, or verification items with independent deliverables should be delegated first; sharing project files or reading earlier results does not mean the same session must be used. Brief operations, or items that must share the current conversation, can still run inline.
 
-### 6. 使用工具视图、拖宽和悬浮
-
-工具区默认关闭。模型实际调用浏览器、文件、命令或其他插件工具时，可在**调用工具的会话左侧**展示本次地址或输出；纯文字回复不会触发展开。工具展示需要该会话已经关联 Taskflow 计划。
-
-例如在负责的会话中提出：
+If you want independent execution, state it explicitly in the main session:
 
 ```text
-读取当前模块已经修改的文件，在工具视图展示实际结果，并继续处理剩余工作。
+Plan design, entry-point development, and end-to-end verification as sibling items under the main objective, executed in prerequisite order.
+Give each its own child session, reading the artifacts saved by earlier tasks; split each task further by its actual complexity.
+Keep the existing records of completed items; do not re-execute anything just to create sessions.
 ```
 
-或者在宿主具备浏览器能力时提出：
+Historical inline items get a real record child session backfilled, showing their original requirements and saved execution results; the historical process stays in the original parent session, and backfilling never reruns the task or fabricates missing steps. New inline items persist their actual tool process continuously. A failed save shows the reason in the panel and retries automatically; restarts or retries never create the same record twice. Task IDs, execution versions, and completion results stay unchanged.
+
+Defaults are `maxDepth: 2`, with the main session at depth 0, allowing two levels of child and grandchild delegation, and `maxConcurrent: 2`, allowing at most two delegation slots across the whole tree at once. When a parent task waits on its children it releases its slot so they can run.
+
+Once a child session returns a valid completion result, the corresponding item is checked off automatically and the **direct parent session** is notified; the parent continues with its own remaining work, with no further verification or approval by the main session. A single child item completing does not mean the whole parent task is complete.
+
+#### Model-suggested quick replies
+
+Above the input box, **3–5 suggested replies** are generated from the session's latest conversation, task progress, and blocking reasons. Clicking one fills the input box; existing drafts and quotes are preserved, and you send it after confirming. Clicking a suggestion alone never executes a task.
+
+Suggestions use the model selected for the current session and are an extra short request, allowed 4096 tokens (including model reasoning) and up to 60 seconds. The same context shares a cache, so polling never re-invokes the model, and suggestions refresh when the conversation or task state changes. They are not generated while an execution is running; failures show the cause — connection, model authentication/quota, timeout, or output format — with a retry entry, never retry in a loop, and never pass off canned text as model suggestions. If you see a notice that the backend did not load right after installing, restart DSH; if there is no conversation yet or no model is selected, converse normally first. Disable the feature with `quickReplies: false`.
+
+### 5. Add, modify, and cancel items in the conversation
+
+In the main session, say which item you want to adjust. The IDs below are examples; replace them with the actual IDs in your checklist. When making several adjustments, describe the target and requirements separately for each.
+
+| What you need | Example conversation |
+| --- | --- |
+| Add under the current item | `Add a mobile check under the current task.` |
+| Add under a specific item | `Add a verification item "keep original data when import fails" under T-003.` |
+| Change task requirements | `Change T-003's requirements: add duplicate-file detection and make the error messages explicit.` |
+| Adjust execution order | `Move T-005 ahead of its sibling items, keeping the original ID.` |
+| Cancel tasks | `Cancel T-006 and its children, keep the history, and do not change other items.` |
+
+New items attach by default under the currently executing or selected item; from the main session you can name the parent task explicitly by task ID or unique full name. If no current item can be determined, the item is added to the root plan; duplicate names or an unfindable target require clarification. A child session can maintain only its own subtree; make cross-item adjustments in the main session.
+
+![Task details and actions](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/task-detail.png)
+
+You can also use the interface:
+
+- **Add under current task / Add under main task** at the bottom of the panel, or **Add child item** in the details: prefill the input box, add the content, and send.
+- **Edit requirements**: prefill the input box, write the new requirements, and send.
+- **Cancel task**: cancels that item and its children immediately, keeps the records, and never counts cancellation as completion.
+- **Move up / Move down**: reorders siblings directly, keeping task IDs and execution history; dependency constraints still apply.
+
+Changing requirements increments the version, so an old execution result cannot satisfy the new requirements; affected unfinished children are paused and later continue under the new requirements. Adding a child to a completed item reopens that item and its completed ancestors, and historical reports are preserved.
+
+### 6. Using the tool view, resizing, and floating
+
+The tool area is closed by default. When the model actually invokes a browser, file, command, or other plugin tool, the current address or output can be shown **to the left of the session that invoked it**; plain text replies never trigger it. Tool display requires that session to already be associated with a Taskflow plan.
+
+For example, ask in the responsible session:
 
 ```text
-使用浏览器打开项目的本地页面，检查导入交互，并展示实际页面地址。
+Read the files already modified in the current module, show the actual results in the tool view, and continue with the remaining work.
 ```
 
-工具由子会话调用时，切换到该子会话查看。视图按会话保存，不会将所有子会话的工具集中显示在主会话。
-
-![会话左侧工具视图](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop-tool.png)
-
-| 操作 | 效果 |
-| --- | --- |
-| 拖动工具区右边缘 | 左右调整工具区宽度；分隔条获得焦点后也可用左右方向键。 |
-| 点击 **悬浮工具视图** | 将工具窗口悬浮在 DSH 界面上，对话恢复可用空间。 |
-| 拖动悬浮标题栏 | 移动工具窗口。 |
-| 拖动悬浮窗口右下角 | 调整悬浮窗口大小。 |
-| 点击 **停靠工具视图** | 回到对话左侧。 |
-| 点击 **收起工具视图** | 关闭当前视图；后续工具调用仍可再次展开。 |
-| 窄屏点击 **看对话 / 看工具** | 切换显示区域。 |
-
-布局偏好按会话保存在当前浏览器。工具视图会识别成功调用返回的实际文件路径，并按格式展示：
-
-| 产物或操作 | 展示方式 |
-| --- | --- |
-| Markdown（`.md` / `.markdown`） | 自动使用宿主 Markdown 插件，在工具视图内预览，无需选择。 |
-| Excel（`.xls` / `.xlsx` / `.csv` / `.tsv`） | 自动调用宿主文档预览插件，在工具视图内展示表格。 |
-| Word、PPT（`.doc` / `.docx` / `.ppt` / `.pptx`） | 在工具视图内使用宿主对应文档插件预览；渲染服务由宿主提供。 |
-| PDF | 在工具视图内使用宿主 PDF 插件预览。 |
-| 浏览器操作 | 展示真实返回的地址，并自动调用宿主浏览器插件打开该地址。 |
-| 多个文件 | 在工具视图内逐项展示插件预览，无需选择文件；滚动查看其他产物。 |
-
-自动打开仅针对正在查看的任务会话，后台子会话不会抢占当前页面；切换到该子会话后可查看产物。轮询不会重复打开，同地址连续浏览器操作也不会反复新建页面。缺少预览或浏览器插件时显示具体原因，启用后点击对应的打开按钮重试。
-
-文档预览随工具区调宽、悬浮、拖动和滚动；关闭工具区或切换会话时释放本次预览，不关闭用户自行打开的文档。右上角 **图标 + 任务** 点击展开清单，再次点击收起；正在显示其他右侧页面时会切换到任务清单。
-
-子任务的执行过程和关键发现保留在当前子任务会话。模型通过 `taskflow_progress` 保存阶段进展：委派事项直接写入执行子会话，行内事项写入对应记录子会话。实际工具过程自动保存；迟到结果按原工具调用归属记录。最终结果先保存到子任务，再由完成通知告诉直接父任务，过程不逐条通知父任务。
-
-**0.1.4** 将这些记录默认展开，显示步骤目标、实际操作、关键发现或验证结果、下一步及阻塞原因。行内记录自动区分模型调用、模型公开输出、工具调用参数与返回结果；原始记录提供模型、工具、耗时或失败状态时一并展示。内容支持 Markdown、表格和代码，可手动折叠。旧版“上下文注入 · taskflow · T-xxx 执行过程”记录也能直接阅读，无需重新执行任务；历史缺失的内容不会凭空补写。
-
-文件来自工具的明确路径字段，不从命令或普通回复猜测。若通过终端脚本生成文档，要求模型随后调用 `taskflow_open_view`，传入 `kind: "editor"` 和真实 `filePath`（多文件用 `files`）；不要只在回复里写路径。文档读取、权限检查、渲染和加载错误由宿主预览插件负责，Taskflow 不再直接读取文件。请启用宿主文档预览插件；缺失时显示原因，可在启用后点击“重试打开”。
-
-浏览器自动化、终端和编辑仍由原工具或对应插件执行。宿主浏览器打开的是相同地址；第三方自动化插件的浏览器不一定与它共享登录、页面进度或标签页，打开视图不代表完成操作。识别到的文档统一交给宿主预览；其他工具可展示插件注册的专用视图。
-
-其他客户端插件可通过 `taskflowViews.register(kind, Component)` 注册专用渲染器，见[架构说明](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/architecture.md)。
-
-右侧清单及左侧子会话中，实际 `running` 的事项显示 **进行中** 和旋转图标；完成后停止旋转并勾选。排队、等待下级、受阻、暂停分别显示自身状态，不会因点击会话就变成执行中。状态约每 1.2 秒同步，系统启用减少动画时保留静态进度图标。
-
-工具视图仅保留紧凑标题栏，隐藏文件路径、重复打开和成功提示，文档预览填满剩余高度；多个文档纵向滚动查看。加载失败仍可重试。右侧待办清单在普通停靠模式默认300px，可拖动左边缘调整宽度并自动记住；窗口变窄时会自适应收窄，恢复后还原偏好。全屏、悬浮和其他插件页面继续使用宿主布局。推荐回复等待当前主任务结束或生成中时显示小型旋转图标和“正在推荐中...”，与推荐内容左边缘对齐；等待期间不会额外并发调用模型，完成或失败后停止。
-
-### 7. 处理受阻、失败和继续执行
-
-任务状态表示当前实际执行情况：
-
-| 状态 | 含义与操作 |
-| --- | --- |
-| **待执行** | 尚未启动；可让模型继续计划，或点击开始。 |
-| **排队中** | 等待调度或并发名额，无需重复提交。 |
-| **执行中** | 负责会话正在处理事项。 |
-| **等待下级** | 父任务等待下级结果，之后继续本层工作。 |
-| **已暂停** | 例如宿主重启或要求变更后中断，需要明确继续。 |
-| **受阻** | 缺少文件、访问方式、权限或必要确认；先补齐条件。 |
-| **失败** | 本次执行出错；查看原因，解决后再继续。 |
-| **已完成** | 已保存有效完成结果，通常无需再次执行。 |
-| **已取消** | 已停止该事项及其下级，历史保留。 |
-
-受阻或失败原因直接显示在事项下方，详情中可查看完整结果。排队中和等待下级是正常过程，不应直接当作故障。
-
-处理受阻时，先在主会话补充信息并指定任务 ID，例如：
+Or, when the host has browser capability:
 
 ```text
-T-003 需要的样例文件已放在项目 fixtures/sample.json，请沿用原任务继续验证，
-保留已完成下级和现有结果，不要重新创建清单。
+Use the browser to open the project's local page, check the import interaction, and show the actual page address.
 ```
 
-提供的路径应实际存在。如果事项尚未恢复，可以点击 **继续**，或发送 `继续执行 T-003。` 查看提交反馈及后续工具调用。外部条件仍未满足时，事项可能再次受阻，不会仅因点击继续就自动完成。
+When a tool is invoked by a child session, switch to that child session to view it. The view is saved per session, so tools from all child sessions are never pooled into the main session.
 
-若委派父任务已结束，恢复时会创建新的负责会话；左侧保留历史执行会话及其父子关系。原子项的完成记录不会因重试而清空。
+![Tool view at the left of the session](https://raw.githubusercontent.com/Oak-liuhj/dsh-taskflow/main/docs/screenshots/desktop-tool.png)
 
-### 8. 跨轮、刷新和重启后继续工作
+| Action | Effect |
+| --- | --- |
+| Drag the tool area's right edge | Resize the tool area horizontally; once the separator has focus, the left and right arrow keys also work. |
+| Click **Float tool view** | Float the tool window over the DSH interface, freeing space for the conversation. |
+| Drag the floating title bar | Move the tool window. |
+| Drag the floating window's bottom-right corner | Resize the floating window. |
+| Click **Dock tool view** | Return it to the left of the conversation. |
+| Click **Collapse tool view** | Close the current view; later tool invocations can expand it again. |
+| On narrow screens click **Conversation / Tools** | Switch the displayed area. |
 
-任务清单保存在独立账本中。后续对话、页面刷新以及切换会话不会清空原计划。需要查看进度时，在原主会话发送：
+Layout preferences are saved per session in the current browser. The tool view detects the actual file paths returned by successful calls and displays them according to format:
+
+| Artifact or operation | How it is shown |
+| --- | --- |
+| Markdown (`.md` / `.markdown`) | Automatically uses the host Markdown plugin as a preview inside the tool view, with no selection step. |
+| Excel (`.xls` / `.xlsx` / `.csv` / `.tsv`) | Automatically uses the host document preview plugin to show the table inside the tool view. |
+| Word, PPT (`.doc` / `.docx` / `.ppt` / `.pptx`) | Previews inside the tool view with the host's corresponding document plugin; the rendering service is provided by the host. |
+| PDF | Previews inside the tool view with the host's PDF plugin. |
+| Browser operations | Shows the address actually returned and automatically asks the host's browser plugin to open it. |
+| Multiple files | Shows plugin previews one by one inside the tool view with no file selection; scroll to view the other artifacts. |
+
+Automatic opening applies only to the task session you are viewing; background child sessions never take over the current page, and you can view their artifacts after switching to them. Polling never opens anything twice, and consecutive browser operations on the same address never keep creating pages. When the preview or browser plugin is missing, the specific reason is shown; after enabling it, click the corresponding open button to retry.
+
+Document previews follow resizing, floating, dragging, and scrolling of the tool area; closing the tool area or switching sessions releases only this preview and never closes documents you opened yourself. Clicking the top-right **icon + Tasks** expands the checklist and clicking again collapses it; if another right-hand page is being displayed, it switches to the task checklist.
+
+A child task's execution process and key findings stay in that child task's session. The model saves phase progress through `taskflow_progress`: delegated items write directly to their execution session, and inline items write to their corresponding record child session. The actual tool process is saved automatically, and late results are recorded under the original tool call. The final result is saved to the child task first, and then the completion notice tells the direct parent task; intermediate steps are never reported to the parent one by one.
+
+**0.1.4** expands these records by default, showing the step goal, actual operations, key findings or verification results, next step, and blocking reason. Inline records automatically distinguish model calls, public model output, tool-call arguments, and returned results; when the raw record provides the model, tool, duration, or failure status, those are shown too. Content supports Markdown, tables, and code, and can be collapsed manually. Older "context injection · taskflow · T-xxx execution process" records can be read directly with no need to rerun tasks, and missing history is never invented.
+
+File paths come from explicit path fields returned by tools, never guessed from commands or ordinary replies. If a document is generated by a terminal script, ask the model to then call `taskflow_open_view` with `kind: "editor"` and the real `filePath` (use `files` for multiple files); do not just write the path in the reply. Document reading, permission checks, rendering, and loading errors are the host preview plugin's responsibility; Taskflow no longer reads files directly. Enable the host document preview plugin; when it is missing the reason is shown, and you can click "Retry opening" after enabling it.
+
+Browser automation, the terminal, and editing are still performed by the original tools or their plugins. The host browser opens the same address, but a third-party automation plugin's browser may not share its login session, page progress, or tabs, and opening the view does not mean the operation is complete. Detected documents are always handed to the host preview, while other tools can show dedicated views registered by their plugins.
+
+Other client plugins can register dedicated renderers via `taskflowViews.register(kind, Component)`; see the [architecture notes](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/architecture.md).
+
+In both the right-hand checklist and the left-hand child sessions, items actually in `running` show **In progress** and a spinner; once complete they stop spinning and are checked off. Queued, awaiting-children, blocked, and paused items each show their own status, and never turn into running just because you clicked the session. Statuses sync roughly every 1.2 seconds, and when the system enables reduced motion a static progress icon is kept.
+
+The tool view keeps only a compact title bar, hiding file paths, duplicate open actions, and success hints, and document previews fill the remaining height; multiple documents scroll vertically. Loading failures can still be retried. In normal docked mode the right-hand checklist defaults to 300px, and its left edge can be dragged to change the width, which is remembered automatically; when the window narrows it adapts by shrinking, and restores your preference afterward. Fullscreen, floating, and other plugin pages keep using the host layout. While suggestions wait for the current main task to finish or are generating, a small spinner and "Suggesting..." are shown, aligned with the left edge of the suggestions; no extra concurrent model call is made while waiting, and it stops on completion or failure.
+
+### 7. Handling blocked, failed, and resumed tasks
+
+Task status reflects the actual current execution:
+
+| Status | Meaning and action |
+| --- | --- |
+| **Pending** | Not started yet; let the model continue planning, or click Start. |
+| **Queued** | Waiting for scheduling or a concurrency slot; no need to resubmit. |
+| **Running** | The responsible session is working on the item. |
+| **Awaiting children** | The parent task is waiting for child results and will continue its own work afterward. |
+| **Paused** | Interrupted, for example by a host restart or a requirement change; explicit continuation is required. |
+| **Blocked** | Missing files, access methods, permissions, or a required confirmation; supply the missing conditions first. |
+| **Failed** | This execution errored; review the cause, resolve it, then continue. |
+| **Completed** | A valid completion result has been saved and usually needs no re-execution. |
+| **Cancelled** | The item and its children were stopped; history is preserved. |
+
+Blocked or failure reasons appear directly under the item, and the full result is available in the details. Queued and awaiting-children are normal stages and should not be treated as faults.
+
+To resolve a blockage, first add the information in the main session and specify the task ID, for example:
 
 ```text
-汇报当前计划的进度、阻塞原因和下一步，不重建任务，不重复执行已完成事项。
+The sample file T-003 needs is now at fixtures/sample.json in the project; continue the validation under the original task,
+keep completed children and existing results, and do not recreate the checklist.
 ```
 
-重启 DSH 后，重新打开**原主会话**，即可查看已有任务、稳定 ID、层级、完成记录和历史。重启时仍在运行的事项恢复为 **已暂停**，需要明确继续，不会自动重跑。
+The paths you provide should actually exist. If the item has not resumed yet, click **Continue**, or send `Continue T-003.` to see the submission feedback and subsequent tool calls. If external conditions are still unmet the item may become blocked again; clicking continue never completes it automatically.
 
-同一目标的后续调整继续在原主会话处理；完全独立的新目标可以新建主会话。新主会话不会自动继承另一个主会话的计划。完整迁移还需要保留原生 DSH 会话数据，不能只复制任务账本。
+If a delegated parent task has ended, resuming creates a new responsible session; the left side keeps the historical execution sessions and their parent-child relationships. An atomic item's completion record is never cleared by a retry.
 
-### 常见使用问题
+### 8. Continuing across turns, refreshes, and restarts
 
-| 现象 | 检查与处理 |
+The task checklist is stored in a dedicated ledger. Subsequent conversation, page refreshes, and switching sessions never clear the original plan. When you want to check progress, send this in the original main session:
+
+```text
+Report the current plan's progress, blocking reasons, and next steps; do not rebuild the tasks and do not re-execute completed items.
+```
+
+After restarting DSH, reopen the **original main session** to see the existing tasks, stable IDs, hierarchy, completion records, and history. Items that were running at restart time become **Paused** and need explicit continuation; they are never rerun automatically.
+
+Keep making follow-up adjustments to the same goal in the original main session; completely independent new goals can use a new main session. A new main session does not automatically inherit another main session's plan. Full migration also requires the native DSH session data; copying only the task ledger is not enough.
+
+### Common questions
+
+| Symptom | Check and fix |
 | --- | --- |
-| 看不到“任务”入口 | 检查安装和启用的是否为当前 profile，重启加载对应版本；极窄窗口下可能仅显示图标。 |
-| 回答里有清单，右侧却为空 | 检查持久计划是否保存成功。可在主会话要求“将刚才的事项通过 taskflow_plan 保存为持久计划”；普通文本和 `todo_write` 不会写入账本。短问答也可能正常跳过规划。 |
-| 自动规划提示停止重试 | 查看工具错误并补充必要信息，在新一轮要求修正参数后重新规划；模型最多收到两次补建提醒，最多四个规划步骤，不会无限重试。 |
-| 有待办却没有子会话 | 行内事项保存计划后自动建记录，需等待宿主持久化及侧栏刷新；委派父会话未创建时先等待父级。失败原因显示为“子会话记录待同步”。独立委派仍需启动并满足依赖、深度、并发和宿主提供者限制。 |
-| 看不到孙会话 | 确认下级确实被委派并已启动；默认最多两层委派，待办层级不等于会话深度。 |
-| 点击继续后未立即变成执行中 | 先看提交反馈及主会话状态。请求需由模型处理，繁忙时可能排在后续轮次；按错误提示补齐条件。旧版按钮行为需要更新修复版本并重启。 |
-| 工具区没有打开 | 确认正在查看实际调用工具的会话，且该会话已关联 Taskflow 计划；纯文字回复不会触发工具区。 |
-| 面板报 HTTP 404 / 405 | 检查前后端是否加载同一修复版本及当前 profile，重启后重试；仍存在时记录具体接口路径、宿主版本和脱敏日志。 |
-| 重启后任务变成暂停 | 这是中断恢复行为。确认原结果和剩余工作，再点继续，不需要删除重建计划。 |
+| The "Tasks" entry does not appear | Check that the installed and enabled version is for the current profile and restart to load it; in extremely narrow windows only the icon may be shown. |
+| The answer contains a checklist but the right side is empty | Check whether the persistent plan was saved. In the main session, ask to "save the items just now as a persistent plan via taskflow_plan"; plain text and `todo_write` never reach the ledger. Short questions may legitimately skip planning. |
+| Automatic planning says retries have stopped | Check the tool errors and add the missing information, then request planning again in a new turn with corrected arguments; the model gets at most two backfill reminders and at most four planning steps, and never retries forever. |
+| There are to-dos but no child sessions | Inline items create their records automatically after the plan is saved, pending host persistence and a sidebar refresh; when the delegated parent session has not been created yet, wait for the parent first. Failures show as "Child-session record pending sync". Independent delegation still requires starting and meeting the dependency, depth, concurrency, and host-provider limits. |
+| Grandchild sessions do not appear | Confirm the child item was actually delegated and started; delegation is limited to two levels by default, and to-do hierarchy is not session depth. |
+| Clicking continue does not switch to running immediately | Check the submission feedback and the main session state first. The request must be processed by the model and may be queued for a later turn while it is busy; supply missing conditions following the error message. The old button behavior requires updating to the fixed version and restarting. |
+| The tool area does not open | Confirm you are viewing the session that actually invoked the tool and that the session is associated with a Taskflow plan; plain text replies never trigger the tool area. |
+| The panel reports HTTP 404 / 405 | Check that frontend and backend both use the same fixed version and the current profile, then restart and retry; if it persists, record the exact API path, host version, and redacted logs. |
+| Tasks become paused after a restart | This is interruption recovery. Confirm the previous results and remaining work, then click continue; there is no need to delete and recreate the plan. |
 
-## ⚙️ 设置
+## ⚙️ Settings
 
-在所用 profile 的插件配置中调整，默认配置见 [cordis.patch.yml](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/cordis.patch.yml)。
+Adjust these in the plugin configuration of the profile you use; see [cordis.patch.yml](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/cordis.patch.yml) for the defaults.
 
-| 配置项 | 默认值 | 说明 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `autoPlan` | `true` | 检查模型复杂度判断及计划落账；关闭后需明确要求创建计划。 |
-| `quickReplies` | `true` | 在输入框上方展示模型生成的 3–5 条推荐；使用当前模型的额外短请求，并按上下文缓存。 |
-| `maxDepth` | `2` | 最大委派深度，根会话为 0；可设 0–8。 |
-| `maxConcurrent` | `2` | 全树同时执行的委派名额；父任务等待下级时释放名额；可设 1–16。 |
-| `maxTasks` | `200` | 每份计划的事项上限；可设 1–2000。 |
-| `provider` | `spawn` | 宿主已注册的子会话提供者。 |
-| `dataDir` | `${DSH_HOME}/taskflow` | 任务账本目录；未设置环境变量时为 `~/.dsh/taskflow`。 |
+| `autoPlan` | `true` | Checks the model's complexity judgment and whether the plan was recorded; when disabled, a plan is created only on explicit request. |
+| `quickReplies` | `true` | Shows 3–5 model-generated suggestions above the input box; an extra short request using the current model, cached per context. |
+| `maxDepth` | `2` | Maximum delegation depth with the root session at 0; can be set from 0 to 8. |
+| `maxConcurrent` | `2` | Delegation slots executing at once across the whole tree; a parent task releases its slot while waiting for children; can be set from 1 to 16. |
+| `maxTasks` | `200` | Upper limit of items per plan; can be set from 1 to 2000. |
+| `provider` | `spawn` | A child-session provider already registered with the host. |
+| `dataDir` | `${DSH_HOME}/taskflow` | Task ledger directory; `~/.dsh/taskflow` when the environment variable is unset. |
 
-## 注意事项
+## Notes
 
-- **兼容性** — 当前版本 **0.1.4**，要求 Node.js **≥24.9.0**；DSH 兼容声明为 `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`。宿主需启用 `tools`、`agents`、`sessions`、`systemPrompt`、`subagents` 及相应客户端服务。
-- **规划与执行** — 自动规划由模型提示引导，具体拆解和工具选择取决于宿主模型。任务账本独立于 `todo_write`，后续对话通过增量操作维护原计划。
-- **数据与恢复** — 同一 `dataDir` 只允许一个活跃写入者。停止宿主后备份整个目录；完整迁移还需备份原生 DSH 会话。中断时仍在执行的任务恢复为暂停，从负责会话继续；卸载插件保留账本数据。
-- **验证范围** — 0.1.4 通过 71 项自动化测试、12 个版本边界检查，以及 `0.2.1-rc.3`、`0.2.2-rc.2`、`0.2.2-rc.3` 的固定响应模型集成测试；执行记录另经这三个版本的原生 SlotCore 与实际打包客户端 jsdom 回归，覆盖冷读取与重复启停。推荐请求此前经真实模型验证；完整原生界面、真实模型的任务拆解质量与第三方工具仍需验收，详见[验收记录](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/acceptance.md)。
-- **语言** — 插件说明提供简体中文和英文；任务导航界面当前以中文显示。
+- **Compatibility** — the current version is **0.1.4** and requires Node.js **≥24.9.0**; the DSH compatibility declaration is `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`. The host must enable `tools`, `agents`, `sessions`, `systemPrompt`, `subagents`, and the corresponding client services.
+- **Planning and execution** — automatic planning is guided by model prompts, and the actual decomposition and tool choices depend on the host model. The task ledger is independent of `todo_write`, and later turns maintain the original plan through incremental operations.
+- **Data and recovery** — only one active writer is allowed per `dataDir`. Back up the entire directory after stopping the host; full migration also requires backing up the native DSH sessions. Tasks still executing at interruption time become paused and resume from the responsible session; uninstalling the plugin keeps the ledger data.
+- **Verification scope** — 0.1.4 passes 71 automated tests, 12 version-boundary checks, and fixed-response-model integration tests against `0.2.1-rc.3`, `0.2.2-rc.2`, and `0.2.2-rc.3`; execution records were additionally regressed with the native SlotCore and the actually bundled client under jsdom on those three versions, covering cold reads and repeated start/stop. Suggestion requests were previously validated against real models; the full native interface, the quality of real-model task decomposition, and third-party tools still require acceptance. See the [acceptance record](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/acceptance.md) for details.
+- **Language** — the plugin documentation is available in Simplified Chinese and English; the task navigation interface is currently displayed in English.
 
-## 喜欢它？
+## Like it?
 
-欢迎在 [GitHub](https://github.com/Oak-liuhj/dsh-taskflow) 点亮 ⭐，或提交 [Issue](https://github.com/Oak-liuhj/dsh-taskflow/issues) / PR。反馈时请附插件与 DSH 版本、profile 类型、复现步骤及脱敏日志。
+Star the project on [GitHub](https://github.com/Oak-liuhj/dsh-taskflow), or file an [issue](https://github.com/Oak-liuhj/dsh-taskflow/issues) / PR. When reporting, please include the plugin and DSH versions, profile type, reproduction steps, and redacted logs.
 
-开发与贡献请参阅[开发说明](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/DEVELOPMENT.md)和[发布说明](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/PUBLISHING.md)。
+For development and contributions see the [development notes](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/DEVELOPMENT.md) and the [publishing notes](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/docs/PUBLISHING.md).
 
-## 许可证
+## License
 
-原创代码采用 [Apache-2.0](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/LICENSE)，复用的 DeepSeek 界面样式和图标保留 MIT 许可，详见 [NOTICE](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/NOTICE) 与 [DeepSeek-MIT.txt](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/licenses/DeepSeek-MIT.txt)。仓库 PRD 内嵌字体按 OFL-1.1 分发，字体与完整 PRD 不进入 npm 运行包。本项目为社区插件。
+Original code is licensed under [Apache-2.0](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/LICENSE); the reused DeepSeek interface styles and icons remain under the MIT license, as described in [NOTICE](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/NOTICE) and [DeepSeek-MIT.txt](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/licenses/DeepSeek-MIT.txt). Fonts embedded in the repository PRD are distributed under OFL-1.1, and neither the fonts nor the full PRD are included in the npm runtime package. This is a community plugin.

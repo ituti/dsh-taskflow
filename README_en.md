@@ -1,6 +1,6 @@
 # dsh-taskflow
 
-[简体中文](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README.md) · [English](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README_en.md)
+[English](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README_en.md) · [Canonical README](https://github.com/Oak-liuhj/dsh-taskflow/blob/main/README.md)
 
 [![npm version](https://img.shields.io/npm/v/dsh-taskflow)](https://www.npmjs.com/package/dsh-taskflow)
 [![GitHub stars](https://img.shields.io/github/stars/Oak-liuhj/dsh-taskflow?style=social)](https://github.com/Oak-liuhj/dsh-taskflow)
@@ -86,7 +86,7 @@ With automatic planning enabled, the model assesses whether a checklist is neede
 
 ## ✅ Task navigation — one checklist across turns
 
-Click **Checklist icon + 任务 (Tasks)** in the session header to open the **待办任务清单 (To-do checklist)** panel on the right. Tasks appear directly in their parent-child hierarchy, without extra planning or review categories.
+Click **Checklist icon + Tasks** in the session header to open the **To-do Checklist** panel on the right. Tasks appear directly in their parent-child hierarchy, without extra planning or review categories.
 
 | Item | What it tells you |
 | --- | --- |

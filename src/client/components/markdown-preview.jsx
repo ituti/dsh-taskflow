@@ -3,7 +3,7 @@ import { marked } from 'marked';
 
 const safeHref = href => { try { const u = new URL(href); return ['http:', 'https:', 'mailto:'].includes(u.protocol) && !u.username && !u.password ? href : null; } catch { return href.startsWith('#') ? href : null; } };
 // Parse Markdown into React nodes. Raw HTML is text; no HTML injection or remote images.
-export function MarkdownPreview({ text, label = 'Markdown 文档预览' }) {
+export function MarkdownPreview({ text, label = 'Markdown document preview' }) {
   const nodes = useMemo(() => {
     const render = (tokens, depth = 0) => depth > 64 ? null : tokens.map((t, i) => {
       const inner = () => t.tokens ? render(t.tokens, depth + 1) : t.text;
@@ -20,8 +20,8 @@ export function MarkdownPreview({ text, label = 'Markdown 文档预览' }) {
         case 'br': return <br key={i}/>;
         case 'hr': return <hr key={i}/>;
         case 'link': { const href = safeHref(t.href); return href ? <a key={i} href={href} target="_blank" rel="noopener noreferrer">{inner()}</a> : <span key={i}>{inner()}</span>; }
-        case 'image': return <span key={i} className="tf-markdown-image">[图片：{t.text || '未命名'}]</span>;
-        case 'list': return React.createElement(t.ordered ? 'ol' : 'ul', { key: i, start: t.ordered ? t.start : undefined }, t.items.map((item, j) => <li key={j}>{item.task && <input type="checkbox" checked={!!item.checked} readOnly aria-label={item.checked ? '已完成' : '未完成'}/>} {render(item.tokens, depth + 1)}</li>));
+        case 'image': return <span key={i} className="tf-markdown-image">[Image: {t.text || 'Untitled'}]</span>;
+        case 'list': return React.createElement(t.ordered ? 'ol' : 'ul', { key: i, start: t.ordered ? t.start : undefined }, t.items.map((item, j) => <li key={j}>{item.task && <input type="checkbox" checked={!!item.checked} readOnly aria-label={item.checked ? 'Completed' : 'Not completed'}/>} {render(item.tokens, depth + 1)}</li>));
         case 'table': return <div className="tf-markdown-table" key={i}><table><thead><tr>{t.header.map((c, j) => <th key={j}>{render(c.tokens, depth + 1)}</th>)}</tr></thead><tbody>{t.rows.map((row, j) => <tr key={j}>{row.map((c, k) => <td key={k}>{render(c.tokens, depth + 1)}</td>)}</tr>)}</tbody></table></div>;
         default: return <React.Fragment key={i}>{t.type === 'html' ? t.raw : inner() ?? t.raw}</React.Fragment>;
       }

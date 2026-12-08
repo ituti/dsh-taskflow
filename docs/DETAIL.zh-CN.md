@@ -1,46 +1,46 @@
-# 智能任务编排
+# Intelligent Task Orchestration
 
-面向 DeepSeek Harness 的智能任务编排插件（0.1.3），提供持久层级任务计划、按需子会话与完成通知。
+An intelligent task orchestration plugin (0.1.3) for DeepSeek Harness, providing persistent hierarchical task plans, on-demand child sessions, and completion notifications.
 
-## 环境要求
+## Requirements
 
-Node.js ≥24.9.0。宿主须启用 tools、agents、sessions、systemPrompt、subagents，并注册 `spawn` 子会话提供者；客户端需要会话、工作区和右侧栏服务。宿主兼容声明：`>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`。声明范围与已运行测试的版本分别记录，具体见仓库验收记录。
+Node.js ≥24.9.0. The host must enable tools, agents, sessions, systemPrompt, and subagents, and register a `spawn` child-session provider; the client requires the session, workspace, and right-sidebar services. Host compatibility declaration: `>=0.2.1-rc.3 <1.0.0-0 || >=0.2.2-0 <1.0.0-0 || >=0.2.3-0 <1.0.0-0 || >=0.3.0-0 <1.0.0-0`. The declared range and the versions actually tested are recorded separately; see the repository's acceptance record for details.
 
-## 使用方式
+## Usage
 
-在主会话说明目标，模型根据复杂度创建独立于 `todo_write` 的任务计划。简单事项在负责会话内完成，复杂且独立的事项可创建子会话，在配置上限内继续生成孙子会话。有效结果立即完成事项并通知直接父会话，无父级审批环节。
+Describe the goal in the main session, and the model creates a task plan based on complexity, independent of `todo_write`. Simple items are completed within their owner session; complex and independent items can create a child session, and can continue generating grandchild sessions within the configured limit. A valid result immediately completes the item and notifies the direct parent session, with no parent approval step.
 
-后续消息只做增量变更，不覆盖原计划。新增事项默认挂到当前任务；主会话可明确指定父任务 ID 或唯一完整名称。修改要求后版本递增，旧执行结果失效。向已完成任务增补下级时会重新打开祖先并保留历史报告。
+Subsequent messages make only incremental changes and do not overwrite the original plan. Newly added items are attached to the current task by default; the main session can explicitly specify a parent task ID or a unique full name. After the requirements are modified, the version increments and old execution results are invalidated. Adding children to a completed task reopens its ancestors and retains the historical report.
 
-右侧直接显示层级清单。增补和修改会预填会话，发送后由模型执行；开始/继续按钮直接向主会话提交执行请求并显示结果，保留用户草稿。模型恢复原父子任务，已完成下级不重复执行；受阻原因直接展示，缺少外部输入时仍保持受阻。取消和同级排序可直接操作。左侧主会话下展示真实的多层子会话与重试历史，按实际直接父子地址打开。
+The right side displays the hierarchical checklist directly. Adding and editing prefill the session, and the model executes them after sending; the Start/Continue button submits an execution request directly to the main session and shows the result, preserving the user's draft. The model restores the original parent-child tasks, and completed children are not executed again; blocked reasons are shown directly, and items still remain blocked when external input is missing. Cancellation and sibling reordering can be operated directly. Below the main session on the left, real multi-level child sessions and retry history are displayed, opened by their actual direct parent-child addresses.
 
-示例：
+Example:
 
 ```text
-先规划知识库导入任务，复杂部分按需委派。
-在 T-005 下新增一个移动端检查。
-修改 T-003 的要求，增加 PDF 支持。
-继续执行 T-003。
+First plan the knowledge base import task, delegating the complex parts as needed.
+Add a mobile check under T-005.
+Modify the requirements for T-003 to add PDF support.
+Continue executing T-003.
 ```
 
-## 数据与工具
+## Data and Tools
 
-左侧会话列表使用原型的气泡/展开图标、状态圆点和层级连线。仅规划不创建子会话；行内事项开始执行后建立真实记录，委派事项获得执行名额后建立执行会话。嵌套行内子项挂在对应父事项的记录下，未执行事项不提前生成。旧版提前建立但未执行的记录保留数据并隐藏。每层中高复杂度事项执行前都由模型判断是否继续拆解，判断按任务版本保存，子事项同样可继续拆解孙事项。
+The left session list uses the prototype's bubble/expand icons, state dots, and hierarchy guides. Planning alone creates no child sessions; inline items create a real record once they start executing, and delegated items create an execution session once they are granted an execution slot. Nested inline sub-items are attached under the record of their corresponding parent item, and unexecuted items are not generated in advance. Old records that were created in advance but never executed keep their data and are hidden. At each level, every medium/high-complexity item has the model decide before execution whether to keep breaking it down; the decision is saved per task version, and sub-items can likewise break down further into grandchild items.
 
-输入框上方根据最新对话、任务状态及阻塞条件生成3–5条快捷回复。使用当前会话模型的额外请求，预留4096 tokens（含推理），最长等待60秒；同一上下文缓存，执行中等待，失败显示具体类别并可重试。点击将内容追加到草稿，保留已有文本与引用，确认后自行发送；quickReplies=false 可关闭。
+Above the input box, 3–5 quick replies are generated from the latest conversation, task state, and blocking conditions. This uses an extra request to the current session's model, reserves 4096 tokens (including reasoning), and waits up to 60 seconds; the same context is cached, execution waits while busy, and failures show the specific category with a retry option. Clicking appends the content to the draft, preserving existing text and references, and it is sent only after you confirm; set quickReplies=false to disable it.
 
-账本默认位于 `${DSH_HOME}/taskflow`，未设置环境变量时为 `~/.dsh/taskflow`。同一目录只允许一个活跃写入者。停止宿主后备份整个目录，完整迁移还需备份原生 DSH 会话。中断任务恢复为暂停，需从负责会话继续。
+The ledger is located at `${DSH_HOME}/taskflow` by default, or `~/.dsh/taskflow` when the environment variable is not set. Only one active writer is allowed per directory. Back up the entire directory after stopping the host; a complete migration also requires backing up native DSH sessions. Interrupted tasks are restored as paused and must be continued from their owner session.
 
-浏览器、命令和编辑操作仍由宿主工具执行。Markdown、Excel、Word、PPT、PDF 自动使用宿主文档预览插件，集成到工具视图面板；多个文件逐项预览，无需选择文件或预览方式。预览随工具区调宽、悬浮、拖动和滚动，关闭时仅清理本次预览。Taskflow 不直接读取文档，读取权限、渲染和加载错误由宿主预览插件负责。浏览器工具返回的 HTTP(S) 地址交给宿主浏览器插件；不保证与第三方自动化浏览器共享登录状态或页面进度。文件识别来自成功工具结果的明确路径；终端未返回路径时，需用 taskflow_open_view 传入真实 filePath。插件缺失时显示原因，启用后可点击“重试打开”。
+Browser, command, and edit operations are still executed by host tools. Markdown, Excel, Word, PPT, and PDF automatically use the host's document preview plugin, integrated into the tool view panel; multiple files are previewed one by one, with no need to choose a file or a preview mode. The preview resizes with the tool area, floats, drags, and scrolls, and closing it only cleans up the previews from that session. Taskflow does not read documents directly; read permission, rendering, and loading errors are the responsibility of the host preview plugin. HTTP(S) addresses returned by browser tools are passed to the host browser plugin; shared login state or page progress with third-party automation browsers is not guaranteed. File recognition comes from explicit paths in successful tool results; when the terminal does not return a path, pass the actual filePath to taskflow_open_view. When a plugin is missing, the reason is shown, and once it is enabled you can click "Retry open".
 
-右上角图标加“任务”支持点击展开、再次点击收起。执行过程和关键结果保留在当前子任务会话，模型使用 taskflow_progress 保存阶段进展；行内事项写入记录子会话，委派事项写入执行子会话。最终结果保存成功后再通知直接父任务，不逐条发送过程通知。
+The icon in the top-right corner plus "Tasks" supports expanding on click and collapsing on a second click. Execution progress and key results are kept in the current subtask session, and the model uses taskflow_progress to save stage progress; inline items write to the record child session, and delegated items write to the execution child session. The final result is notified to the direct parent task only after it has been saved successfully; process notifications are not sent one by one.
 
-工具区可拖宽或使用键盘调整，支持悬浮、拖动标题栏、调整悬浮大小及重新停靠，布局按会话保存。右侧事项及左侧子会话在真实执行时显示“进行中”和旋转图标，等待、受阻、暂停及完成时停止旋转；状态约每 1.2 秒同步。其他插件可注册专用渲染器。
+The tool area can be widened by dragging or adjusted with the keyboard, and supports floating, dragging the title bar, resizing the floating panel, and re-docking, with the layout saved per session. Items on the right and child sessions on the left show "In progress" and a spinning icon during real execution, and stop spinning when waiting, blocked, paused, or completed; state syncs about every 1.2 seconds. Other plugins can register dedicated renderers.
 
-工具视图仅保留紧凑标题栏，隐藏文件路径、重复打开和成功提示，文档预览填满剩余高度；多个文档纵向滚动查看。加载失败仍可重试。右侧待办清单在普通停靠模式默认300px，可拖动左边缘调整宽度并自动记住；窗口变窄时会自适应收窄，恢复后还原偏好。全屏、悬浮和其他插件页面继续使用宿主布局。推荐回复等待当前主任务结束或生成中时显示小型旋转图标和“正在推荐中...”，与推荐内容左边缘对齐；等待期间不会额外并发调用模型，完成或失败后停止。
+The tool view keeps only a compact title bar, hides file paths, duplicate-open controls, and success notices, and the document preview fills the remaining height; multiple documents scroll vertically. Loading failures can still be retried. The right-side To-do Checklist defaults to 300px in normal docked mode, and you can drag its left edge to resize it, with the width remembered automatically; when the window narrows, it adapts by narrowing, and restores your preference afterwards. Fullscreen, floating, and other plugin pages continue to use the host layout. While waiting for the current main task to finish or while it is generating, suggested replies show a small spinner and "Generating suggestions..." aligned with the left edge of the suggestion content; no additional concurrent model calls are made during the wait, and it stops after completion or failure.
 
-## 验证范围
+## Validation Scope
 
-已使用固定响应模型验证领域规则、客户端和真实 DSH AgentLoop 集成。截图来自明确标注的本地验收外壳；完整 profile 安装、真实模型规划及第三方工具仍需验收。宿主升级前应重新检查兼容性。
+Domain rules, the client, and the real DSH AgentLoop integration have been validated with a fixed-response model. The screenshots come from an explicitly labelled local acceptance shell; full profile installation, real-model planning, and third-party tools still require acceptance. Compatibility should be rechecked before upgrading the host.
 
-原创代码 Apache-2.0，复用界面部分 MIT，完整归属见 NOTICE 与 licenses/。
+Original code is Apache-2.0, and the reused UI portions are MIT; see NOTICE and licenses/ for complete attribution.

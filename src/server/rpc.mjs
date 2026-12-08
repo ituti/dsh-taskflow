@@ -23,11 +23,11 @@ async function serveRpc(request, method, service, planning, actions, replies) {
   const rpcId = typeof message?.rpcId === 'string' ? message.rpcId : 'invalid-request';
   const reply = result => Response.json({ type: 'server-response', rpcId, result });
   if (!message || message.type !== 'client-request' || typeof message.rpcId !== 'string' || message.method !== method) {
-    return reply({ ok: false, error: { code: 'gateway/bad-request', message: '无效的 RPC 请求或方法与路径不一致', details: {} } });
+    return reply({ ok: false, error: { code: 'gateway/bad-request', message: 'Invalid RPC request, or the method does not match the path', details: {} } });
   }
   const payload = message.payload;
   try {
-    if (!payload || typeof payload.sessionId !== 'string' || payload.sessionId.length > 200) throw new Error('缺少有效会话 ID');
+    if (!payload || typeof payload.sessionId !== 'string' || payload.sessionId.length > 200) throw new Error('Missing a valid session ID');
     const sid = payload.sessionId;
     if (method === 'taskflow/view') return reply({ ok: true, value: { ...service.view(sid), planning: planning?.view(sid) ?? null } });
     let value;
@@ -39,7 +39,7 @@ async function serveRpc(request, method, service, planning, actions, replies) {
     else if (payload.action === 'cancel') value = await service.cancel(sid, payload.taskId, payload.version);
     else if (payload.action === 'update') value = await service.update(sid, payload.taskId, payload.patch, payload.version);
     else if (payload.action === 'reorder') value = await service.reorder(sid, payload.taskId, payload.direction, payload.expectedVersion);
-    else throw new Error('不支持的操作');
+    else throw new Error('Unsupported operation');
     return reply({ ok: true, value: value ?? { ok: true } });
   } catch (error) { return reply({ ok: false, error: { code: error.code ?? 'invalid', message: error.message, details: {} } }); }
 }

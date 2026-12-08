@@ -1,54 +1,54 @@
-# 0.1.4 详细测试验证记录
+# 0.1.4 Detailed Test Verification Record
 
-日期：2026-11-18。以下为0.1.4发布前本地修复包的测试快照。此后已发布npm，正式发布代码为 `61740612507aee65656dc016f0e9ed470d5cfa92`，标签 `v0.1.4`，Windows/Ubuntu CI通过。正式包仅调整发布说明文档，运行代码一致；最终SHA-256为 `e13e319c9b8dbff6e236482f5fa275e79ca823e5ba24da588c2a74db91d6e1f4`，匿名下载、独立生产安装及注册表包AgentLoop验证通过。历史本地验收包哈希保留在下文。
+Date: 2026-11-18. Below is the test snapshot of the local fix package before the 0.1.4 release. It has since been published to npm; the stable release code is `61740612507aee65656dc016f0e9ed470d5cfa92`, tag `v0.1.4`, and Windows/Ubuntu CI passed. The stable package only adjusted the release notes documentation, and the running code is identical; the final SHA-256 is `e13e319c9b8dbff6e236482f5fa275e79ca823e5ba24da588c2a74db91d6e1f4`, and anonymous download, standalone production install, and registry-package AgentLoop verification passed. The historical local acceptance package hashes are kept below.
 
-## 结果
+## Results
 
-本轮新增4项回归，全量71项测试通过；最终压缩包在三个精确宿主版本上各通过20项服务端集成测试、4项执行记录客户端测试。本机48个真实记录会话、165条执行记录只读渲染回放通过，最终desktop安装的35个文件与压缩包逐字节一致。
+This round added 4 regressions, and all 71 tests passed; the final archive passed 20 server-side integration tests and 4 execution-record client tests on each of the three exact host versions. Read-only rendering replay of 48 real recorded sessions and 165 execution records on this machine passed, and the 35 files in the final desktop installation are byte-for-byte identical to the archive.
 
-测试中发现并修复1处实际问题：真实 `request/header` 不带 `step`，旧实现可能展示“开始第 undefined 步模型调用”。现在从此前的 `step/start` 读取编号；没有可用编号时展示“开始模型调用”。已用合法的宿主会话事件及落盘后冷恢复验证。
+One real issue was found and fixed during testing: real `request/header` does not carry `step`, so the old implementation could show "starting step undefined model call". It now reads the number from the earlier `step/start`; when no number is available it shows "starting model call". Verified with legal host session events and cold recovery after persisting to disk.
 
-## 验证矩阵
+## Verification Matrix
 
-| 范围 | 检查内容 | 结果 |
+| Scope | What was checked | Result |
 | --- | --- | --- |
-| 执行记录显示 | 默认展开、手动折叠/展开、旧版任务记录、Markdown表格/代码、模型名称 | 通过 |
-| 实际打包客户端 | 加载生成的 `client.js`，沿用宿主React、原生SlotCore与模块加载协议，实际挂载DOM | 通过 |
-| 生命周期 | 连续启用/卸载3轮，槽位与样式不累积；原生组件延迟出现、替换及卸载恢复 | 通过 |
-| 展示隔离 | 其他插件、内部持久计划和空白记录保持原生渲染，不抢占其正文 | 通过 |
-| 内容安全 | 不执行原始HTML，不生成危险链接；模型私有推理不复制到行内记录 | 通过 |
-| 真实事件保存 | 模型公开输出、请求元数据、工具参数、失败结果、实际耗时、阶段表格经宿主Session保存 | 通过 |
-| 冷读取与幂等 | 关闭上下文后从JSONL读取，正文及元数据一致；同一源事件重送不重复记账 | 通过 |
-| 过期结果隔离 | 变更任务要求并重新执行后，旧调用的迟到结果不混入新尝试；新进展正常保存 | 通过 |
-| 进展参数 | 空内容、纯空白、超过16000字符被拒绝，错误任务归属被拒绝 | 通过 |
-| 父子结果归属 | 过程保留在当前子会话，父任务只接收最终摘要；最终结果未持久化不提前通知 | 通过 |
-| 层级与调度 | 按实际执行建立会话，父子/孙级地址正确；递归拆解、并发等待、继续受阻任务、重试保留历史 | 通过 |
-| 其他功能回归 | 推荐回复、入口切换、清单拖宽、工具预览、RPC鉴权与405回归、持久任务跨轮保留 | 通过 |
+| Execution record display | Default expansion, manual collapse/expand, records from older tasks, Markdown tables/code, model name | Pass |
+| Actually packaged client | Loads the generated `client.js`, reusing host React, native SlotCore and the module loading protocol, and actually mounts the DOM | Pass |
+| Lifecycle | 3 consecutive enable/unmount rounds, with no accumulation of slots and styles; native components appearing late, being replaced, and restored on unmount | Pass |
+| Display isolation | Other plugins, internal persistent plans, and blank records keep native rendering without taking over their body | Pass |
+| Content safety | Raw HTML is not executed and dangerous links are not generated; model private reasoning is not copied into inline records | Pass |
+| Real event persistence | Model public output, request metadata, tool arguments, failure results, actual elapsed time, and stage tables are persisted through the host Session | Pass |
+| Cold read and idempotency | After closing the context, read from JSONL with identical body and metadata; re-sending the same source event does not double-record | Pass |
+| Stale result isolation | After changing task requirements and re-executing, late results of old calls do not mix into the new attempt; new progress is saved normally | Pass |
+| Progress arguments | Empty content, whitespace-only, and content over 16000 characters are rejected, and wrong task ownership is rejected | Pass |
+| Parent/child result ownership | Process stays in the current child session, and the parent task only receives the final summary; no early notification before the final result is persisted | Pass |
+| Hierarchy and scheduling | Sessions are created per actual execution with correct parent/child/grandchild addresses; recursive decomposition, concurrent waiting, continuing blocked tasks, and retries preserving history | Pass |
+| Other feature regression | Suggested replies, entry toggling, checklist resizing, tool preview, RPC authentication and 405 regression, persistent tasks preserved across turns | Pass |
 
-## 精确宿主兼容
+## Exact Host Compatibility
 
-| 宿主版本 | 服务端集成 | 实际打包客户端与原生SlotCore |
+| Host version | Server-side integration | Actually packaged client and native SlotCore |
 | --- | --- | --- |
 | 0.2.1-rc.3 | 20/20 | 4/4 |
 | 0.2.2-rc.2 | 20/20 | 4/4 |
 | 0.2.2-rc.3 | 20/20 | 4/4 |
 
-集成测试使用真实DSH AgentLoop、Session、持久化和Connection服务，模型为固定响应测试适配器。客户端渲染使用React和jsdom；不等同完整原生窗口视觉验收，也不证明真实供应商模型的规划与汇报质量。
+Integration tests use the real DSH AgentLoop, Session, persistence, and Connection services, with a fixed-response test adapter as the model. Client rendering uses React and jsdom; this is not equivalent to full native window visual acceptance, nor does it prove the planning and reporting quality of real vendor models.
 
-## 本机记录回放与安装
+## Local Record Replay and Installation
 
-- 检查时任务账本包含11个计划、87个事项，引用48个记录会话；48个均找到对应持久化日志。
-- 使用desktop已安装的客户端对165条Taskflow记录逐条渲染，全部有可见正文和默认展开状态，未发现渲染错误或丢失记录。
-- 回放仅在内存读取/解压日志并渲染，不调用生产模型或后端，不保存用户会话正文到仓库。回放前后源日志、任务账本哈希一致。
-- 安装前重新备份现有插件、profile清单/锁文件/宿主配置及任务账本。此前备份与当前账本已有任务完成及要求更新的跨时点差异，未使用旧账本覆盖当前状态。
-- 已通过宿主CLI安装本轮修复包，35个文件逐字节一致；宿主配置、其他直接插件规格和已安装包元数据、本轮安装前后任务账本均保持一致。
-- 包大小113721字节，解包后375899字节；实际tgz独立生产安装和AgentLoop测试通过。12项版本边界检查通过。
-- 最终包SHA-256：`a267bae320cda4b2b2be3ad476f6cab9cd78cc7c218c10c3e27e0da2220540d3`。
-- 本轮备份及完整报告目录：`C:/Users/Administrator/Documents/Codex/2026-11-18/dsh-taskflow-0.1.4-execution-record-1794972298354/`。
+- At check time, the task ledger contained 11 plans and 87 items, referencing 48 recorded sessions; all 48 corresponding persistent logs were found.
+- Using the client installed in desktop, all 165 Taskflow records were rendered one by one, all with visible body and default expanded state, and no rendering errors or lost records were found.
+- Replay only reads/extracts logs in memory and renders them, without calling production models or the backend, and does not save user session bodies to the repository. The source logs and task ledger hashes are identical before and after replay.
+- Before installation, the existing plugins, profile manifest/lockfile/host configuration, and task ledger were re-backed up. Earlier backups and the current ledger already had cross-time differences from task completions and requirement updates, and the old ledger was not used to overwrite the current state.
+- This round's fix package was installed via the host CLI, and the 35 files are byte-for-byte identical; the host configuration, other direct plugin specs and installed package metadata, and the task ledger before and after this round's installation are all consistent.
+- Package size is 113721 bytes, and 375899 bytes unpacked; the standalone production install and AgentLoop test of the actual tgz passed. 12 version boundary checks passed.
+- Final package SHA-256: `a267bae320cda4b2b2be3ad476f6cab9cd78cc7c218c10c3e27e0da2220540d3`.
+- This round's backup and full report directory: `C:/Users/Administrator/Documents/Codex/2026-11-18/dsh-taskflow-0.1.4-execution-record-1794972298354/`.
 
-运行中的DSH未由测试强制重启。保存工作并重启后才能确认本轮后端修复已加载；当前未完成原生desktop窗口的视觉验收。源码与包已在本地更新，本轮未推送GitHub或发布npm。
+The running DSH was not forcibly restarted by the tests. Only after saving work and restarting can it be confirmed that this round's backend fix is loaded; visual acceptance of the native desktop window has not yet been completed. The source and package have been updated locally, and this round did not push to GitHub or publish to npm.
 
-## 复现命令和证据
+## Reproduction Commands and Evidence
 
 ```powershell
 npm run check
@@ -56,4 +56,4 @@ npm run check:package
 npm run check:hosts
 ```
 
-新增回归位于 `test/execution-record.test.mjs` 和 `test/inline-sessions.test.mjs`。构建包与宿主报告位于 `dist/package-report.json`、`dist/host-report.json`。本轮完整日志、只读回放统计保存在备份目录的 `validation/`，安装核验结果为 `installation-report.json`。
+The new regressions are in `test/execution-record.test.mjs` and `test/inline-sessions.test.mjs`. The build package and host reports are in `dist/package-report.json` and `dist/host-report.json`. This round's full logs and read-only replay statistics are stored in `validation/` within the backup directory, and the install verification result is `installation-report.json`.

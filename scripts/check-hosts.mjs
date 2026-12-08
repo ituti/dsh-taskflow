@@ -41,7 +41,7 @@ for (const version of versions) {
     }
     await mkdir(join(fixture, 'test'));
     await mkdir(join(fixture, 'src/server'), { recursive: true });
-    const test = (await readFile('test/host.test.mjs', 'utf8')).replace('真实 DSH rc.2 AgentLoop', `真实 DSH ${version} AgentLoop`);
+    const test = (await readFile('test/host.test.mjs', 'utf8')).replace('Real DSH rc.2 AgentLoop', `Real DSH ${version} AgentLoop`);
     await writeFile(join(fixture, 'test/host.test.mjs'), test);
     await copyFile('src/server/notifications.mjs', join(fixture, 'src/server/notifications.mjs'));
     await copyFile('test/rpc-http.test.mjs', join(fixture, 'test/rpc-http.test.mjs'));

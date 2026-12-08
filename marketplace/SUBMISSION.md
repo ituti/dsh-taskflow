@@ -1,35 +1,35 @@
-# dsh-market 收录申请
+# dsh-market Listing Application
 
-## 投稿位置
+## Submission Location
 
-- 市场应用：[dsh-market/dsh-market](https://github.com/dsh-market/dsh-market)。其 [Submit your plugin](https://github.com/dsh-market/dsh-market#submit-your-plugin) 说明目录来自 awesome-dsh-plugin，要求向目录仓库投稿。
-- 目录仓库：[awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)。遵循其 [contributing.md](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md)。
-- 唯一投稿文件：`data/plugins/Oak-liuhj__dsh-taskflow.yml`，内容取自本目录的同名文件。分类为 `workflow`，不修改其他条目及生成的 README。
+- Marketplace application: [dsh-market/dsh-market](https://github.com/dsh-market/dsh-market). Its [Submit your plugin](https://github.com/dsh-market/dsh-market#submit-your-plugin) page explains that the directory comes from awesome-dsh-plugin and requires submitting to the directory repository.
+- Directory repository: [awesome-dsh-plugin/awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin). Follow its [contributing.md](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/blob/main/contributing.md).
+- Sole submission file: `data/plugins/Oak-liuhj__dsh-taskflow.yml`, with content taken from the file of the same name in this directory. The category is `workflow`; do not modify other entries or the generated README.
 
-## 状态（2026-11-18）
+## Status (2026-11-18)
 
-- npm：[`dsh-taskflow@0.1.4`](https://www.npmjs.com/package/dsh-taskflow/v/0.1.4) 已发布，`latest` 指向 0.1.4，独立生产安装和运行检查通过。
-- 已发布代码：[`6174061`](https://github.com/Oak-liuhj/dsh-taskflow/commit/61740612507aee65656dc016f0e9ed470d5cfa92)，标签 [`v0.1.4`](https://github.com/Oak-liuhj/dsh-taskflow/tree/v0.1.4)。[Windows / Ubuntu CI](https://github.com/Oak-liuhj/dsh-taskflow/actions/runs/44236327493) 通过。
-- 本次发布子任务执行记录默认展开、模型/工具分类展示、旧日志兼容及真实步骤编号修复；npm 0.1.4 与标签 v0.1.4 对应，未覆盖旧版本。
-- 目录 PR：[#16424 — Add Oak-liuhj/dsh-taskflow](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/16424)，已提交并更新至 0.1.4 发布信息与可读子任务执行记录描述，等待维护者审核。仅新增自己的 YAML；合并、目录刷新、实际搜索和安装入口需分别确认，当前不宣称市场已收录。
-- 市场准备提交：[`773f45d`](https://github.com/Oak-liuhj/dsh-taskflow/commit/773f45d0cc4db9aaf8b03881ea75c62f63937bf5)。修正历史截图的实际 PNG 编码并补充格式校验；图标与 5 张声明截图均通过 GitHub 下载和本地字节核对。
-- 投稿前校验：目录仓库原生 `check-submission.mjs` 检查 1 条并通过，`validateEntries` 在包含新条目的 11,745 条目录上通过。本项目 `npm run check` 通过 71 项测试及 12 项版本边界；PR 的远端校验以 GitHub 检查页为准。
+- npm: [`dsh-taskflow@0.1.4`](https://www.npmjs.com/package/dsh-taskflow/v/0.1.4) is published, `latest` points to 0.1.4, and standalone production installation and runtime checks passed.
+- Published code: [`6174061`](https://github.com/Oak-liuhj/dsh-taskflow/commit/61740612507aee65656dc016f0e9ed470d5cfa92), tag [`v0.1.4`](https://github.com/Oak-liuhj/dsh-taskflow/tree/v0.1.4). [Windows / Ubuntu CI](https://github.com/Oak-liuhj/dsh-taskflow/actions/runs/44236327493) passed.
+- This release covers subtask execution records expanded by default, model/tool category display, compatibility with old logs, and the fix for real step numbering; npm 0.1.4 corresponds to tag v0.1.4, and no older version was overwritten.
+- Directory PR: [#16424 — Add Oak-liuhj/dsh-taskflow](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/16424), submitted and updated with the 0.1.4 release information and a readable subtask execution record description, awaiting maintainer review. Only our own YAML is added; merge, directory refresh, actual search, and the install entry point each need separate confirmation, and we do not currently claim the plugin is listed in the marketplace.
+- Marketplace preparation commit: [`773f45d`](https://github.com/Oak-liuhj/dsh-taskflow/commit/773f45d0cc4db9aaf8b03881ea75c62f63937bf5). Fixed the actual PNG encoding of the historical screenshots and added format validation; the icon and all 5 declared screenshots passed GitHub download and local byte-level checks.
+- Pre-submission validation: the directory repository's native `check-submission.mjs` passed on 1 entry, and `validateEntries` passed on a 11,745-entry directory that includes the new entry. This project's `npm run check` passed 71 tests and 12 version boundary checks; the PR's remote validation is determined by the GitHub checks page.
 
-## 规范核对
+## Specification Checklist
 
-| 要求 | 项目对应 |
+| Requirement | Project correspondence |
 | --- | --- |
-| 真实、公开且创建满一天的仓库 | 仓库创建于 2026-11-13，有分层源码、构建产物与测试。 |
-| `dsh-plugin` topic | GitHub 仓库已设置。 |
-| 可安装的 `dsh.bundle` | package.json 声明 `./cordis.patch.yml`，插件 ID 为 `taskflow`。 |
-| 功能描述准确、非营销描述 | 一句话说明模型规划、持久任务树、执行时建子会话、递归委派及直接父通知。 |
-| 仅新增自己的 YAML | 使用规范文件名、合法的 `workflow` 分类和中英文描述；不写 `npm:` 自定义字段。 |
-| GitHub 托管位图 | `assets/icon.png` 为 180×180 PNG。 |
-| 截图在作者仓库声明 | 根目录 `screenshots.json` 引用 5 张仓库内 PNG，扩展名与实际编码一致；是标记为开发验收环境的历史 alpha 截图，不宣称为 0.1.4 原生宿主截图。 |
-| npm 与代码仓库关联 | 已发布包的 `repository.url` 为 `git+https://github.com/Oak-liuhj/dsh-taskflow.git`，由市场自动关联。 |
-| 宿主兼容性可检查 | `engines.dsh` 与 DSH peer 范围一致；精确验证 0.2.1-rc.3、0.2.2-rc.2 和 0.2.2-rc.3，未声称覆盖所有未来版本。 |
+| A real, public repository created at least one day ago | The repository was created on 2026-11-13 and has layered source, build artifacts, and tests. |
+| `dsh-plugin` topic | Set on the GitHub repository. |
+| Installable `dsh.bundle` | package.json declares `./cordis.patch.yml`; the plugin ID is `taskflow`. |
+| Accurate, non-marketing feature description | A one-sentence description of model planning, a persistent task tree, child sessions created at execution time, recursive delegation, and direct-parent notification. |
+| Only our own YAML is added | Uses the standard file name, the valid `workflow` category, and Chinese and English descriptions; no custom `npm:` field is written. |
+| GitHub-hosted bitmap | `assets/icon.png` is a 180×180 PNG. |
+| Screenshots declared in the author repository | The root `screenshots.json` references 5 in-repository PNGs whose extensions match the actual encoding; these are historical alpha screenshots from a labelled development acceptance environment and are not claimed to be 0.1.4 native-host screenshots. |
+| npm linked to the code repository | The published package's `repository.url` is `git+https://github.com/Oak-liuhj/dsh-taskflow.git`, and the marketplace links it automatically. |
+| Host compatibility is checkable | `engines.dsh` matches the DSH peer range; exactly verified against 0.2.1-rc.3, 0.2.2-rc.2, and 0.2.2-rc.3, with no claim of covering all future versions. |
 
-## PR 正文
+## PR Body
 
 Title: `Add Oak-liuhj/dsh-taskflow`
 
@@ -45,6 +45,6 @@ Validation: 71 source tests, 12 host version boundary checks, isolated productio
 
 Only `data/plugins/Oak-liuhj__dsh-taskflow.yml` is added. No other entries or generated READMEs are changed. No manual npm mapping field is added.
 
-## 合并后核验
+## Post-Merge Verification
 
-维护者合并后，再检查目录构建、索引刷新以及市场中的搜索结果是否指向正确仓库与 npm 包。目录可能延迟刷新；npm 已发布不等于目录已收录，PR 已创建也不等于已合并。
+After the maintainer merges, check that the directory build, index refresh, and marketplace search results point to the correct repository and npm package. The directory may refresh with a delay; a published npm package does not mean the directory has listed it, and a created PR does not mean it has been merged.

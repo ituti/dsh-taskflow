@@ -62,7 +62,7 @@ The Tasks entry toggles the checklist. Task progress and key results are saved t
 taskflow_progress in the current child session, including records for inline work.
 Only the final completion summary is notified to the parent after durable result storage.
 
-Running tasks show an animated progress icon and “进行中” in both the checklist
+Running tasks show an animated progress icon and “In progress” in both the checklist
 and child-session list. Waiting, blocked, paused and completed tasks stop rotating.
 State polls every 1.2 seconds. Other plugins may register dedicated renderers.
 
